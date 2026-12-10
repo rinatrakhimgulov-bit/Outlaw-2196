@@ -35,7 +35,9 @@ try{
  await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  };
  const value=selector=>js("document.querySelector("+JSON.stringify(selector)+").textContent");
- await until(()=>visible('hub'),'hub ready');
+ const initialized=()=>js("!!document.querySelector('#xp-label')?.textContent");
+ const reload=async label=>{const before=await js('performance.timeOrigin');await call('Page.reload');await until(async()=>await js('performance.timeOrigin')!==before&&await visible('hub')&&await initialized(),label);};
+ await until(async()=>await visible('hub')&&await initialized(),'hub ready');
  assert.equal(await value('#balance'),'100 CR');
  assert.equal(await js("document.documentElement.scrollWidth <= innerWidth"),true);
  await sleep(200);
@@ -80,14 +82,14 @@ try{
  await click('[data-screen=result] [data-nav=arena]');assert.equal(await visible('arena'),true);
  await click('[data-screen=arena] [data-nav=hub]');assert.equal(await visible('hub'),true);
  await click('[data-nav=inventory]');assert.equal(await js("Array.from(document.querySelectorAll('#inventory-list small'))[2].textContent.endsWith('0')"),true);
- await call('Page.reload');await until(()=>visible('hub'),'reload hub');
+ await reload('reload hub');
  assert.equal(await value('#balance'),credits);
  await click('[data-nav=inventory]');assert.equal(await js("Array.from(document.querySelectorAll('#inventory-list small'))[0].textContent.endsWith('1')"),true);
  assert.equal(await js("Array.from(document.querySelectorAll('#inventory-list small'))[2].textContent.endsWith('0')"),true);
  assert.deepEqual(errors,[]);
  // Migrate a real-shaped legacy test fixture; then buy and equip in the actual UI.
  await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:150,hp:100,maxHp:100,items:{food:1,heal:0,power:0,guard:0},wins:2,losses:0,sequence:2,active:null}))");
- await call('Page.reload');await until(()=>visible('hub'),'migration reload');
+ await reload('migration reload');
  assert.equal(await value('#profile-level'),'Уровень 2');
  assert.equal(await value('#profile-hp'),'108 / 108 HP');
  await click('[data-nav=shop]');
@@ -101,7 +103,7 @@ try{
  assert.ok((await value('#weapon-label')).includes('Импульсный'));
  assert.equal(await js("!!document.querySelector('#hero-preview [fill=\\\"#f3d37c\\\"]')"),true);
  await sleep(100);const profileShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/profile.png',import.meta.url),Buffer.from(profileShot.data,'base64'));
- await call('Page.reload');await until(()=>visible('hub'),'equipped reload');
+ await reload('equipped reload');
  await click('[data-nav=arena]');await click('#start-battle');
  assert.equal(await value('#hero-label'),'108 / 108 HP');
  assert.equal(await js("!!document.querySelector('#arena [fill=\\\"#f3d37c\\\"]')"),true);
@@ -110,7 +112,7 @@ try{
  assert.deepEqual(errors,[]);
  // Fresh hero: strongest opponent can be selected immediately.
  await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:100,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},wins:0,losses:0,sequence:0,active:null}))");
- await call('Page.reload');await until(()=>visible('hub'),'bestiary migration');
+ await reload('bestiary migration');
  await click('[data-nav=bestiary]');assert.equal(await js("document.querySelectorAll('#bestiary-list .foe-row').length"),5);
  assert.equal(await js("document.querySelectorAll('#bestiary-list .locked').length"),0);
  const bestiaryShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/bestiary.png',import.meta.url),Buffer.from(bestiaryShot.data,'base64'));
@@ -121,7 +123,7 @@ try{
  assert.equal(await js("!!document.querySelector('#arena [fill=\\\"#5d647e\\\"]')"),true);
  // Food is usable in the backpack while wounded, and opening it does not consume a turn.
  await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:100,hp:70,maxHp:100,items:{food:1,heal:0,power:0,guard:0},wins:0,losses:0,sequence:0,active:null}))");
- await call('Page.reload');await until(()=>visible('hub'),'food fixture');
+ await reload('food fixture');
  await click('[data-nav=arena]');await click('#start-battle');
  const turnBefore=await value('#round');await click('#backpack-open');
  assert.equal(await value('#round'),turnBefore);
@@ -136,7 +138,7 @@ try{
  assert.deepEqual(errors,[]);
  // Energy and Overdrive: fresh profile, training-only acquisition, real swipe and persistence.
  await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:100,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},wins:0,losses:0,sequence:0,active:null}))");
- await call('Page.reload');await until(()=>visible('hub'),'training fixture');
+ await reload('training fixture');
  assert.equal(await value('#energy-label'),'Энергия 100 / 100');
  await click('[data-nav=training]');assert.equal(await visible('training'),true);
  const trainingShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/training.png',import.meta.url),Buffer.from(trainingShot.data,'base64'));
@@ -148,7 +150,7 @@ try{
  await until(()=>js("!document.querySelector('#overdrive-label').hidden"),'training grant');
  assert.equal(await value('#profile-hp'),'150 / 150 HP');assert.equal(await value('#balance'),'100 CR');
  assert.equal(await value('#energy-label'),'Энергия 100 / 100');
- await call('Page.reload');await until(()=>visible('hub'),'bonus persistence');
+ await reload('bonus persistence');
  assert.equal(await value('#profile-hp'),'150 / 150 HP');
  await click('[data-nav=arena]');await click('#start-battle');
  assert.equal(await value('#hero-label'),'150 / 150 HP');assert.equal(await value('#energy-label'),'Энергия 100 / 100');
