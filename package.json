@@ -13,6 +13,7 @@
     "build:preview": "node scripts/build-preview.js",
     "balance": "node tests/balance-run.js",
     "balance:items": "node tests/item-study-run.js",
-    "balance:bestiary": "node tests/bestiary-study-run.js"
+    "balance:bestiary": "node tests/bestiary-study-run.js",
+    "balance:campaign": "node tests/campaign-study-run.js"
   }
 }
