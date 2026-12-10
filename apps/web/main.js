@@ -1,6 +1,7 @@
 import {CATALOG} from '../../packages/economy/catalog.js';
 import {loadProfile,saveProfile,buy,eat,rest,beginEncounter,syncEncounter,buyGear,equipGear} from '../../packages/world/player.js';
 import {GEAR,equippedStats,gearVisuals} from '../../packages/economy/gear.js';
+import {BESTIARY,enemyById,enemyUnlocked,unlockText} from '../../packages/world/bestiary.js';
 import {progressInfo} from '../../packages/core/progression.js';
 import {svg,createRig} from '../../packages/art/rig.js';
 import {idlePose} from '../../packages/art/motion.js';
@@ -9,7 +10,7 @@ import {createBattleController} from './battle.js';
 const $=id=>document.getElementById(id);
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)};
 const loaded=loadProfile(storage);
-let profile=loaded.profile,screen='hub',battleStartItems=null,battleStartLevel=1,storageWarning=loaded.warning;
+let profile=loaded.profile,screen='hub',battleStartItems=null,battleStartLevel=1,selectedEnemy='sentinel',battleUnlocked=[],storageWarning=loaded.warning;
 const previewSvg=svg('svg',{viewBox:'0 0 240 240',role:'img','aria-label':'Экипированный герой'},$('hero-preview'));
 const previewRig=createRig(previewSvg,'outlaw');previewRig.pose({...idlePose('hero'),x:120,y:221});
 let previewKey='';
@@ -29,9 +30,19 @@ function gearRow(id,mode){
  else {b.textContent=equipped?'Надето':'Надеть';b.dataset.equip=id;b.disabled=equipped;}
  b.addEventListener('click',()=>{const msg=mode==='shop'?'shop-message':'inventory-message';if(update(mode==='shop'?buyGear(profile,id):equipGear(profile,id),msg))$(msg).textContent=(mode==='shop'?'Куплено: ':'Надето: ')+g.name;});wrap.append(b);return wrap;
 }
+function foeRow(e,mode){
+ const unlocked=enemyUnlocked(profile,e.id),row=document.createElement('div');row.className='foe-row'+(!unlocked?' locked':'')+(mode==='arena'&&selectedEnemy===e.id?' selected':'');
+ const icon=document.createElement('span');icon.className='menu-icon enemy-icon';icon.textContent=['⬡','◇','▣','✦','◈'][BESTIARY.indexOf(e)];row.append(icon);
+ const desc=document.createElement('div'),name=document.createElement('b'),detail=document.createElement('small'),count=document.createElement('span');name.textContent=e.name+' · Ур. '+e.level;detail.textContent=e.description+' HP '+e.stats.hp+' · Атака '+e.stats.attack+' · Броня '+e.stats.armor;count.className='foe-count';count.textContent=unlocked?'Побед: '+profile.kills[e.id]+' · '+e.reward.credits+' CR / '+e.reward.xp+' XP':'Открытие: '+unlockText(profile,e);desc.append(name,detail,count);row.append(desc);
+ if(mode==='arena'){const b=document.createElement('button');b.dataset.enemy=e.id;b.textContent=!unlocked?'Закрыт':selectedEnemy===e.id?'Выбран':'Выбрать';b.disabled=!unlocked||selectedEnemy===e.id;b.addEventListener('click',()=>{if(enemyUnlocked(profile,e.id)){selectedEnemy=e.id;renderShell();}});row.append(b);}
+ return row;
+}
 function renderShell(){
  $('balance').textContent=profile.credits+' CR';$('profile-hp').textContent=profile.hp+' / '+profile.maxHp+' HP';
- $('rest').hidden=profile.hp!==0;$('start-battle').disabled=profile.hp<=0||!!profile.active;
+ $('rest').hidden=profile.hp!==0;$('start-battle').disabled=profile.hp<=0||!!profile.active||!enemyUnlocked(profile,selectedEnemy);
+ $('selected-enemy').textContent='Противник: '+enemyById(selectedEnemy).name;
+ if(screen==='arena')$('arena-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'arena')));
+ if(screen==='bestiary')$('bestiary-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'bestiary')));
  $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  const pr=progressInfo(profile.xp),stats=equippedStats(profile);
  $('profile-level').textContent='Уровень '+profile.level;
@@ -48,14 +59,17 @@ function renderShell(){
 }
 const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profile,s)))throw Error('Local battle settlement rejected');},onFinish:s=>{
  $('result-title').textContent=s.winner==='hero'?'Победа':'Поражение';
- $('result-detail').textContent='Sentinel · здоровье '+profile.hp+' / '+profile.maxHp;
- $('result-reward').textContent=s.winner==='hero'?'Награда: +20 CR · +25 XP':'Награда: 0 CR · 0 XP';
+ const foe=enemyById(s.fighters.enemy.id);
+ $('result-detail').textContent=foe.name+' · здоровье '+profile.hp+' / '+profile.maxHp;
+ $('result-reward').textContent=s.winner==='hero'?'Награда: +'+foe.reward.credits+' CR · +'+foe.reward.xp+' XP':'Награда: 0 CR · 0 XP';
  const used=['heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
  $('result-items').textContent='Израсходовано предметов: '+used;
  $('result-level').textContent=profile.level>battleStartLevel?'Новый уровень: '+profile.level:'';
+ const opened=BESTIARY.filter(e=>enemyUnlocked(profile,e.id)&&!battleUnlocked.includes(e.id));
+ $('result-unlock').textContent=opened.length?'Открыт новый противник: '+opened.map(e=>e.name).join(', '):'';
  show('result');
 }});
 for(const b of document.querySelectorAll('[data-nav]'))b.addEventListener('click',()=>{if(b.dataset.nav==='shop')$('shop-message').textContent='';if(b.dataset.nav==='inventory')$('inventory-message').textContent='';show(b.dataset.nav);});
 $('rest').addEventListener('click',()=>update(rest(profile)));
-$('start-battle').addEventListener('click',()=>{if(screen!=='arena')return;const r=beginEncounter(profile);if(!update(r,'arena-hint'))return;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);});
+$('start-battle').addEventListener('click',()=>{if(screen!=='arena')return;const r=beginEncounter(profile,selectedEnemy);if(!update(r,'arena-hint'))return;battleStartItems={...profile.items};battleStartLevel=profile.level;battleUnlocked=BESTIARY.filter(e=>enemyUnlocked(profile,e.id)).map(e=>e.id);show('battle');battle.start(profile);});
 persist();renderShell();
