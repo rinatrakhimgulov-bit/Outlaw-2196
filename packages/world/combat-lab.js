@@ -6,3 +6,6 @@ export const patterns=[{id:'crush',sequence:['up','up','down','center'],multipli
 // Experimental loadouts for interactive lab; baseline fixtures above stay unchanged.
 export const labHero={...hero,items:{heal:2,power:1,guard:1}};
 export const labEnemy={...enemy,items:{heal:1,power:1,guard:1}};
+
+// Candidate only: stronger effects compensate for spending a full turn.
+export const labRules={healAmount:30,powerMultiplier:2.5,guardMultiplier:.35,guardAttempts:2};
