@@ -73,5 +73,28 @@ try{
  await click('[data-nav=inventory]');assert.equal(await js("Array.from(document.querySelectorAll('#inventory-list small'))[0].textContent.endsWith('1')"),true);
  assert.equal(await js("Array.from(document.querySelectorAll('#inventory-list small'))[2].textContent.endsWith('0')"),true);
  assert.deepEqual(errors,[]);
- console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence — PASS');
+ // Migrate a real-shaped legacy test fixture; then buy and equip in the actual UI.
+ await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:150,hp:100,maxHp:100,items:{food:1,heal:0,power:0,guard:0},wins:2,losses:0,sequence:2,active:null}))");
+ await call('Page.reload');await until(()=>visible('hub'),'migration reload');
+ assert.equal(await value('#profile-level'),'Уровень 2');
+ assert.equal(await value('#profile-hp'),'108 / 108 HP');
+ await click('[data-nav=shop]');
+ assert.equal(await js("document.querySelector('[data-buy-gear=arcBlade]').disabled"),true);
+ await click('[data-buy-gear=pulseBlade]');await click('[data-buy-gear=tacticalArmor]');
+ assert.equal(await value('#balance'),'65 CR');
+ await click('[data-screen=shop] [data-nav=hub]');await click('[data-nav=inventory]');
+ await click('[data-equip=pulseBlade]');await click('[data-equip=tacticalArmor]');
+ await click('[data-screen=inventory] [data-nav=hub]');await click('[data-nav=profile]');
+ assert.equal(await value('#combat-stats'),'Атака 37 · Броня 30 · Точность 85%');
+ assert.ok((await value('#weapon-label')).includes('Импульсный'));
+ assert.equal(await js("!!document.querySelector('#hero-preview [fill=\\\"#f3d37c\\\"]')"),true);
+ await sleep(100);const profileShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/profile.png',import.meta.url),Buffer.from(profileShot.data,'base64'));
+ await call('Page.reload');await until(()=>visible('hub'),'equipped reload');
+ await click('[data-nav=arena]');await click('#start-battle');
+ assert.equal(await value('#hero-label'),'108 / 108 HP');
+ assert.equal(await js("!!document.querySelector('#arena [fill=\\\"#f3d37c\\\"]')"),true);
+ await js("Math.random=()=>0.1");await click('[data-dir=up]');
+ await until(()=>js("Array.from(document.querySelectorAll('#log li')).some(e=>e.textContent.includes('Герой: 32 урона'))"),'equipped hit');
+ assert.deepEqual(errors,[]);
+ console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage — PASS');
 }catch(e){console.error('Chrome startup/runtime diagnostics:',chrome.exitCode,chromeLog);throw e;}finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
