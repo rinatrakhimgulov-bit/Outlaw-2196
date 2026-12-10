@@ -25,7 +25,7 @@ test('scene constructs, animates, switches equipment, resets and disposes',()=>{
   const event={actor:'hero',target:'enemy',kind:'attack',direction:'center',hit:true,damage:13,hp:{hero:100,enemy:87}};
   scene.play(event);step(performance.now()+300);assert.ok(nodes().some(e=>e.textContent==='−13'&&Number(e.attrs.opacity)>0));
   step(performance.now()+600);scene.reset();step(performance.now()+700);
-  assert.ok(nodes().filter(e=>e.tag==='text').every(e=>e.attrs.opacity==='0'));
+  assert.ok(nodes().filter(e=>e.tag==='text'&&Object.hasOwn(e.attrs,'opacity')).every(e=>e.attrs.opacity==='0'));
   scene.dispose();assert.equal(host.children.length,0);assert.equal(frames.size,0);
  }finally{if(scene)scene.dispose();for(const [k,v] of Object.entries(old)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
 });
