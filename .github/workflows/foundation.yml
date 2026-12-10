@@ -23,11 +23,12 @@ jobs:
       - run: node scripts/browser-smoke.js
       - uses: actions/upload-artifact@v4
         with:
-          name: outlaw-0.8.1
+          name: outlaw-0.8.2
           path: |
             preview/combat-lab.html
             preview/scene.png
             preview/hub.png
             preview/profile.png
             preview/bestiary.png
+            preview/backpack.png
           if-no-files-found: error
