@@ -1,5 +1,6 @@
 // Battle-local consumables. No persistent inventory or economy.
 export const EFFECTS=Object.freeze({
+ food:Object.freeze({amount:15}),
  heal:Object.freeze({amount:30}),
  power:Object.freeze({multiplier:1.5}),
  guard:Object.freeze({multiplier:0.6})
@@ -17,12 +18,12 @@ export function createEffects(spec={}){
 }
 export function canUse(f,kind){
  if(!Object.hasOwn(EFFECTS,kind)||f.items[kind]<=0)return false;
- return kind==='heal'?f.hp<f.maxHp:!f[kind];
+ return (kind==='heal'||kind==='food')?f.hp<f.maxHp:!f[kind];
 }
 export function useEffect(f,kind,rules=DEFAULT_EFFECT_RULES){
  if(!canUse(f,kind))throw new Error('Unavailable item');
  f.items[kind]--;
- if(kind==='heal'){const amount=Math.min(f.maxHp-f.hp,rules.healAmount);f.hp+=amount;return amount;}
+ if(kind==='heal'||kind==='food'){const amount=Math.min(f.maxHp-f.hp,kind==='food'?EFFECTS.food.amount:rules.healAmount);f.hp+=amount;return amount;}
  f[kind]=true;if(kind==='guard')f.guardLeft=rules.guardAttempts;return 0;
 }
 export function attackFactor(a,d,rules=DEFAULT_EFFECT_RULES){
