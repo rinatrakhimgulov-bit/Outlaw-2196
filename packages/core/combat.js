@@ -13,7 +13,7 @@ export function applyAction(state,action,now,rng=Math.random) {
   if(state.winner) return reject('finished');
   if(!Number.isSafeInteger(now)||now<state.lastAt) return reject('invalid_time');
   if(action?.version!==VERSION||action.battleId!==state.id||action.turn!==state.turn||action.actor!==state.actor||!SIDES.includes(action.actor)) return reject('invalid_command');
-  if(!['attack','timeout','heal','power','guard'].includes(action.kind)||action.kind==='attack'&&!DIRECTIONS.includes(action.direction)) return reject('invalid_action');
+  if(!['attack','timeout','food','heal','power','guard'].includes(action.kind)||action.kind==='attack'&&!DIRECTIONS.includes(action.direction)) return reject('invalid_action');
   if(action.kind==='timeout'&&now<state.deadline) return reject('too_early');
   if(action.kind!=='timeout'&&now>=state.deadline) return reject('expired');
   if(!['attack','timeout'].includes(action.kind)&&!canUse(state.fighters[state.actor],action.kind))return reject('unavailable_item');
