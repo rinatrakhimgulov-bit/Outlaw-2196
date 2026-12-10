@@ -6,12 +6,12 @@ export function chooseEnemyAction(state,rng=Math.random) {
  const roll=rng();
  if(!Number.isFinite(roll)||roll<0||roll>=1) throw new RangeError('Invalid RNG');
  const cmd=(kind,dir)=>command(state.id,state.turn,'enemy',kind,dir);
- const a=state.fighters.enemy,d=state.fighters.hero;
+ const a=state.fighters.enemy,d=state.fighters.hero,rules=state.effectRules;
  if(state.enemyPolicy==='tactical'){
   // Prefer a finishing attempt over spending a turn on a buff.
-  if(d.hp>damage(a,d,(a.power?1.5:1)*(d.guard?.6:1))){
+  if(d.hp>damage(a,d,(a.power?rules.powerMultiplier:1)*(d.guard?rules.guardMultiplier:1))){
    if(a.hp<=a.maxHp*.45&&canUse(a,'heal'))return cmd('heal');
-   if(a.hp<=damage(d,a)*(d.power?1.5:1)&&canUse(a,'guard'))return cmd('guard');
+   if(a.hp<=damage(d,a)*(d.power?rules.powerMultiplier:1)&&canUse(a,'guard'))return cmd('guard');
    if(a.hp>a.maxHp*.65&&d.hp>d.maxHp*.55&&canUse(a,'power')&&roll<.35)return cmd('power');
   }
   // Choose the next step of an available combo, or start it.
