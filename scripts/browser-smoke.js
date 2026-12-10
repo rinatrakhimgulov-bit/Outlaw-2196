@@ -40,6 +40,11 @@ try{
  assert.equal(await js("document.querySelectorAll('#log li').length"),0);
  assert.equal(await js("document.querySelector('#enemy-label').textContent"),'100 / 100 HP');
  assert.equal(await js("document.querySelector('#hero-label').textContent"),'100 / 100 HP');
+ assert.equal(await js("document.querySelector('[data-item=heal]').disabled"),true);
+ await js("document.querySelector('[data-item=power]').click()");
+ await until(()=>js("document.querySelectorAll('#log li').length===2 && !document.querySelector('[data-dir=up]').disabled"),'power exchange');
+ assert.equal(await js("document.querySelector('[data-item=power]').disabled"),true);
+ assert.equal(await js("document.querySelector('[data-item=power]').textContent.endsWith('0')"),true);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke: offline SVG, 390px touch viewport, armor swap, attack, enemy response, swipe, reset, no runtime exceptions — PASS');
 }finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
