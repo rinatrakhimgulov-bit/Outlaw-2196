@@ -27,6 +27,13 @@ try{
  await call('Page.navigate',{url:new URL('../preview/combat-lab.html',import.meta.url).href});
  const visible=screen=>js("!document.querySelector('[data-screen="+screen+"]').hidden");
  const click=selector=>js("document.querySelector("+JSON.stringify(selector)+").click()");
+ const swipe=async(dir='up')=>{
+ const xy=await js("(()=>{const b=document.querySelector('#arena').getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};})()");
+ const dx=dir==='center'?50:0,dy=dir==='up'?-45:dir==='down'?45:0;
+ await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[xy]});
+ await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xy.x+dx,y:xy.y+dy}]});
+ await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ };
  const value=selector=>js("document.querySelector("+JSON.stringify(selector)+").textContent");
  await until(()=>visible('hub'),'hub ready');
  assert.equal(await value('#balance'),'100 CR');
@@ -41,15 +48,19 @@ try{
  await click('[data-nav=shop]');await click('[data-buy=power]');await click('[data-buy=food]');assert.equal(await value('#balance'),'75 CR');
  await click('[data-screen=shop] [data-nav=hub]');await click('[data-nav=arena]');assert.equal(await visible('arena'),true);
  await click('#start-battle');assert.equal(await visible('battle'),true);
- await until(()=>js("!!document.querySelector('#arena svg') && !document.querySelector('[data-dir=up]').disabled"),'battle ready');
+ await until(()=>js("!!document.querySelector('#arena svg') && document.querySelector('#arena').dataset.ready==='true'"),'battle ready');
  assert.equal(await value('#hero-label'),'100 / 100 HP');
+ assert.equal(await js("document.querySelectorAll('[data-dir]').length"),0);
+ await click('#backpack-open');assert.equal(await js("!document.querySelector('#backpack-panel').hidden"),true);
+ assert.equal(await js("document.querySelector('[data-item=food]').disabled"),true);
  assert.equal(await js("document.querySelector('[data-item=heal]').disabled"),true);
  assert.equal(await js("document.querySelector('[data-item=power]').textContent.endsWith('1')"),true);
- await sleep(150);
+ await click('#backpack-close');await sleep(150);
  const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/scene.png',import.meta.url),Buffer.from(shot.data,'base64'));
  await js("Math.random=()=>0.1");
- await click('[data-item=power]');
- await until(()=>js("document.querySelectorAll('#log li').length===2 && !document.querySelector('[data-dir=up]').disabled"),'power exchange');
+ await click('#backpack-open');await click('[data-item=power]');
+ assert.equal(await js("document.querySelector('#backpack-panel').hidden"),true);
+ await until(()=>js("document.querySelectorAll('#log li').length===2 && document.querySelector('#arena').dataset.ready==='true'"),'power exchange');
  assert.equal(await js("document.querySelector('[data-item=power]').textContent.endsWith('0')"),true);
  const xy=await js("(()=>{const b=document.querySelector('#arena').getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};})()");
  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[xy]});
@@ -58,9 +69,9 @@ try{
  await until(()=>js("document.querySelectorAll('#log li').length>=3"),'swipe action');
  for(let i=0;i<35;i++){
  if(await visible('result'))break;
- await until(async()=>await visible('result')||await js("!document.querySelector('[data-dir=up]').disabled"),'next turn');
+ await until(async()=>await visible('result')||await js("document.querySelector('#arena').dataset.ready==='true'"),'next turn');
  if(await visible('result'))break;
- await click('[data-dir=up]');
+ await swipe('up');
  }
  await until(()=>visible('result'),'battle result');
  const win=(await value('#result-title'))==='Победа';
@@ -93,7 +104,7 @@ try{
  await click('[data-nav=arena]');await click('#start-battle');
  assert.equal(await value('#hero-label'),'108 / 108 HP');
  assert.equal(await js("!!document.querySelector('#arena [fill=\\\"#f3d37c\\\"]')"),true);
- await js("Math.random=()=>0.1");await click('[data-dir=up]');
+ await js("Math.random=()=>0.1");await swipe('up');
  await until(()=>js("Array.from(document.querySelectorAll('#log li')).some(e=>e.textContent.includes('Герой: 32 урона'))"),'equipped hit');
  assert.deepEqual(errors,[]);
  // Fresh hero: strongest opponent can be selected immediately.
@@ -107,6 +118,20 @@ try{
  await click('[data-enemy=warden]');await click('#start-battle');
  assert.equal(await value('#enemy-name'),'WARDEN');assert.equal(await value('#enemy-label'),'300 / 300 HP');
  assert.equal(await js("!!document.querySelector('#arena [fill=\\\"#5d647e\\\"]')"),true);
+ // Food is usable in the backpack while wounded, and opening it does not consume a turn.
+ await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:100,hp:70,maxHp:100,items:{food:1,heal:0,power:0,guard:0},wins:0,losses:0,sequence:0,active:null}))");
+ await call('Page.reload');await until(()=>visible('hub'),'food fixture');
+ await click('[data-nav=arena]');await click('#start-battle');
+ const turnBefore=await value('#round');await click('#backpack-open');
+ assert.equal(await value('#round'),turnBefore);
+ assert.equal(await js("document.querySelector('[data-item=food]').disabled"),false);
+ const bagShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/backpack.png',import.meta.url),Buffer.from(bagShot.data,'base64'));
+ await js("Math.random=()=>0.1");await click('[data-item=food]');
+ assert.equal(await value('#hero-label'),'85 / 100 HP');
+ assert.equal(await js("JSON.parse(localStorage.getItem('outlaw.profile.v1')).items.food"),0);
+ await until(()=>js("document.querySelector('#arena').dataset.ready==='true'"),'food exchange');
+ await swipe('center');await until(()=>js("document.querySelector('#arena').dataset.ready==='true'"),'center swipe exchange');
+ await swipe('down');await until(()=>js("document.querySelectorAll('#log li').length>=5"),'down swipe');
  assert.deepEqual(errors,[]);
- console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage — PASS');
+ console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage, open bestiary, backpack and three swipes — PASS');
 }catch(e){console.error('Chrome startup/runtime diagnostics:',chrome.exitCode,chromeLog);throw e;}finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
