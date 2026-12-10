@@ -21,14 +21,16 @@ export function createScene(host){
  if(playing){
  const {event,start}=playing,m=eventMotion(event,now-start);
  rigs[event.actor].pose(m.actor);rigs[event.target].pose(m.target);
- if(m.contact&&m.flash>0&&event.kind==='attack'){
+ if(m.contact&&m.flash>0&&['heal','power','guard'].includes(event.kind)){
+ beam.setAttribute('opacity',0);label.setAttribute('x',m.actor.x);label.setAttribute('y',95);label.setAttribute('opacity',m.flash);label.setAttribute('fill',event.kind==='heal'?'#86e5a5':'#f4d28a');label.textContent=event.kind==='heal'?'+'+event.healing:event.kind==='power'?'УСИЛЕНИЕ':'ЩИТ';
+ }else if(m.contact&&m.flash>0&&event.kind==='attack'){
  const y={up:132,center:174,down:224}[event.direction],x=m.actor.x+m.actor.facing*38,tx=m.target.x;
  beam.setAttribute('d','M'+x+' '+y+' Q'+((x+tx)/2)+' '+(y-28)+' '+tx+' '+y);
  beam.setAttribute('stroke',event.actor==='hero'?'#86f5eb':'#ff9679');beam.setAttribute('opacity',event.hit?m.flash:0);
  label.setAttribute('x',tx);label.setAttribute('y',y-22-(1-m.flash)*18);label.setAttribute('opacity',m.flash);label.setAttribute('fill',event.combo?'#f4d28a':'#e9f4f3');
  label.textContent=event.hit?(event.combo?'COMBO ':'')+'−'+event.damage:'ПРОМАХ';
  }else{beam.setAttribute('opacity',0);label.setAttribute('opacity',0);}
- if(m.done){if(event.hp?.[event.target]===0)fallen=event.target;playing=null;beam.setAttribute('opacity',0);label.setAttribute('opacity',0);}
+ if(m.done){if(event.kind==='attack'&&event.hp?.[event.target]===0)fallen=event.target;playing=null;beam.setAttribute('opacity',0);label.setAttribute('opacity',0);}
  }else for(const side of ['hero','enemy']){const p=idlePose(side,now);if(side===fallen){p.lean=-72;p.y=290;}rigs[side].pose(p);}
  raf=requestAnimationFrame(frame);
  }
