@@ -399,12 +399,6 @@ function createScene(host){
  return {play(event){playing={event,start:performance.now()};},reset(){playing=null;fallen=null;fx.hide();},equip(side,skin){rigs[side].equip(skin);},dispose(){disposed=true;cancelAnimationFrame(raf);scene.remove();},duration:DURATION};
 }
 
-
-
-
-
-
-
 // Temporary local prototype prices and names, not a production economy.
 const CATALOG=Object.freeze({
  food:Object.freeze({name:'Сухой паёк',price:5,description:'Восстанавливает 15 HP вне боя'}),
