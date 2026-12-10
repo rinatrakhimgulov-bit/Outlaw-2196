@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OUTLAW · Combat Lab</title><link rel="stylesheet" href="/apps/web/style.css"></head>
-<body><main><header><small>OUTLAW / 2196</small><span class="version">ART LAB · 0.2</span></header>
+<body><main><header><small>OUTLAW / 2196</small><span class="version">COMBAT LAB · 0.3</span></header>
 <section class="intro"><h1>Combat Lab</h1><p>Испытательный полигон · сектор 01</p></section>
 <div class="fighters">
 <article><div class="name"><b>OUTLAW</b><span>Изгой</span></div><meter id="hero-hp" min="0" max="100" value="100"></meter><p id="hero-label"></p></article>
@@ -10,6 +10,7 @@
 <div class="statusline"><p id="status" role="status"></p><span id="round"></span></div>
 <p id="combo">Комбо: —</p>
 <div id="actions"><button data-dir="up"><strong>↑</strong>Верх</button><button data-dir="center"><strong>→</strong>Центр</button><button data-dir="down"><strong>↓</strong>Низ</button></div>
+<div id="consumables" aria-label="Расходники"><button data-item="heal">Лечение</button><button data-item="power">Усиление</button><button data-item="guard">Щит</button></div><p id="effects" class="hint"></p>
 <p class="hint">Свайп по арене или кнопка. Комбо: ↑ ↑ ↓ →</p>
 <div class="tools"><button id="restart">Новый бой</button><button id="skin">Сменить вид брони</button></div>
 <details open><summary>Журнал боя</summary><ol id="log" aria-live="polite"></ol></details>
