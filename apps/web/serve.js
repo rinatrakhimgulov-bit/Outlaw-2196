@@ -10,6 +10,6 @@ createServer(async(req,res)=>{
   const relative=path==='/'?'apps/web/index.html':path.slice(1);
   const file=resolve(root,relative);
   if(!file.startsWith(resolve(root)+sep)||!['apps/web/','packages/'].some(p=>file.startsWith(resolve(root,p)+sep))||!types[extname(file)]){res.writeHead(404);res.end('Not found');return;}
-  res.writeHead(200,{'Content-Type':types[extname(file)]});res.end(await readFile(file));
+  const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]});res.end(bytes);
  }catch{if(!res.headersSent)res.writeHead(404);res.end();}
 }).listen(8080,'127.0.0.1',()=>console.log('Combat Lab: http://127.0.0.1:8080'));
