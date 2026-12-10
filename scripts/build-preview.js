@@ -1,0 +1,10 @@
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+const order=['packages/contracts/index.js','packages/core/character.js','packages/core/combo.js','packages/core/combat.js','packages/core/enemy-ai.js','packages/world/combat-lab.js','packages/art/input.js','packages/art/rig.js','packages/art/motion.js','packages/art/scene.js'];
+const strip=s=>s.replace(/^import .*?;\s*$/gm,'').replace(/^export /gm,'');
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+const base=(await Promise.all(order.map(read))).map(strip).join('\n');
+const main=strip(await read('apps/web/main.js')),style=await read('apps/web/style.css');
+const bundle=(await read('apps/web/index.html')).replace('<link rel="stylesheet" href="/apps/web/style.css">',()=>'<style>'+style+'</style>').replace('<script type="module" src="/apps/web/main.js"></script>',()=>'<script type="module">\n'+base+'\n'+main+'\n</script>');
+new Function(base+'\n'+main);
+const dir=new URL('../preview/',import.meta.url);await mkdir(dir,{recursive:true});
+await writeFile(new URL('combat-lab.html',dir),bundle);console.log('Preview built: '+Buffer.byteLength(bundle)+' bytes');
