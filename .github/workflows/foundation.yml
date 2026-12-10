@@ -16,6 +16,7 @@ jobs:
       - run: npm test
       - run: npm run simulate
       - run: npm run balance
+      - run: npm run balance:items
       - run: npm run build:preview
       - run: git diff --exit-code -- preview/combat-lab.html
       - run: node scripts/browser-smoke.js
