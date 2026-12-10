@@ -1,7 +1,8 @@
 import {CATALOG} from '../../packages/economy/catalog.js';
-import {loadProfile,saveProfile,buy,eat,rest,beginEncounter,syncEncounter,buyGear,equipGear,currentStats,currentHP,practice} from '../../packages/world/player.js';
+import {loadProfile,saveProfile,buy,eat,rest,beginEncounter,syncEncounter,buyGear,equipGear,currentStats,currentHP,practice,beginExpedition,exploreExpedition,leaveExpedition} from '../../packages/world/player.js';
 import {GEAR,gearVisuals} from '../../packages/economy/gear.js';
 import {BESTIARY,enemyById,enemyUnlocked} from '../../packages/world/bestiary.js';
+import {GHETTO_SITES,COSMETICS} from '../../packages/world/expedition.js';
 import {progressInfo} from '../../packages/core/progression.js';
 import {svg,createRig} from '../../packages/art/rig.js';
 import {idlePose} from '../../packages/art/motion.js';
@@ -12,7 +13,7 @@ import {refreshActivity,bonusActive,grantAvailable,ENERGY_MAX,ENERGY_COST,ENERGY
 const $=id=>document.getElementById(id);
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)};
 const loaded=loadProfile(storage);
-let profile=loaded.profile,screen='hub',battleStartItems=null,battleStartLevel=1,selectedEnemy='sentinel',storageWarning=loaded.warning;
+let profile=loaded.profile,screen='hub',battleStartItems=null,battleStartLevel=1,battleSource='arena',selectedEnemy='sentinel',storageWarning=loaded.warning;
 const previewSvg=svg('svg',{viewBox:'0 0 240 240',role:'img','aria-label':'Экипированный герой'},$('hero-preview'));
 const previewRig=createRig(previewSvg,'outlaw');previewRig.pose({...idlePose('hero'),x:120,y:221});
 let previewKey='';
@@ -50,16 +51,35 @@ function renderActivity(){
  $('arena-energy').textContent=active?'Стоимость боя: 0 энергии (Overdrive)':'Стоимость боя: '+ENERGY_COST+' энергии';
  $('start-battle').disabled=profile.hp<=0||!!profile.active||!enemyUnlocked(profile,selectedEnemy)||(!active&&a.energy<ENERGY_COST);
  $('training-status').textContent=active?'Активен: '+formatActivityTime(a.bonusUntil-clock):available?'Бонус доступен · тренируйся':'Следующий бонус через '+formatActivityTime(a.lastGrant+OVERDRIVE_COOLDOWN-clock);
+ $('exp-start').disabled=profile.hp<=0||!!profile.active||!!profile.expedition||(!active&&a.energy<ENERGY_COST);
+ $('exp-start').textContent='Начать вылазку · '+(active?0:ENERGY_COST)+' энергии';
+ $('exp-fight').disabled=profile.hp<=0||!!profile.active||(!active&&a.energy<ENERGY_COST);
+ $('exp-fight').textContent='Вступить в бой · '+(active?0:ENERGY_COST)+' энергии';
  $('training-progress').value=a.trainingMs;
  $('training-credit').textContent=available?'Активная тренировка: '+Math.floor(a.trainingMs/1000)+' / '+TRAINING_LIMIT/1000+' с':'Тренировка остаётся бесплатной.';
 }
 function refreshLocalActivity(){const previous=profile.activity,now=Date.now(),next=refreshActivity(previous,now),expired=bonusActive(previous,previous.clock)!==bonusActive(next,now);profile={...profile,activity:next};if(previous.energy!==next.energy||expired)persist();return expired;}
+function renderExpedition(){
+ const exp=profile.expedition;
+ $('exp-start').hidden=!!exp;$('exp-active').hidden=!exp;
+ $('exp-leave').textContent=exp?'Завершить вылазку и вернуться':'‹ В убежище';
+ if(!exp)return;
+ $('exp-progress').textContent='Исследовано: '+exp.visited.length+' / '+GHETTO_SITES.length;
+ $('exp-message').textContent=exp.message;
+ $('exp-fight').hidden=!exp.pending;
+ $('exp-sites').replaceChildren(...GHETTO_SITES.map(s=>{
+ const b=document.createElement('button'),name=document.createElement('b'),detail=document.createElement('small'),mark=document.createElement('i');
+ b.className='exp-site';b.dataset.site=s.id;name.textContent=s.name;detail.textContent=s.description;mark.textContent=exp.visited.includes(s.id)?'✓':'›';b.append(name,detail,mark);
+ b.disabled=!!exp.pending||exp.visited.includes(s.id)||profile.hp<=0;b.addEventListener('click',()=>{if(screen==='expedition'){if(update(exploreExpedition(profile,s.id),'exp-error'))$('exp-error').textContent='';}});return b;
+ }));
+}
 function renderShell(){
  refreshLocalActivity();renderActivity();
  $('balance').textContent=profile.credits+' CR';$('profile-hp').textContent=currentHP(profile)+' / '+currentStats(profile).hp+' HP';
  $('rest').hidden=profile.hp!==0;
  $('selected-enemy').textContent='Противник: '+enemyById(selectedEnemy).name;
  if(screen==='arena')$('arena-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'arena')));
+ if(screen==='expedition')renderExpedition();
  if(screen==='bestiary')$('bestiary-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'bestiary')));
  $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  const pr=progressInfo(profile.xp),stats=currentStats(profile);
@@ -73,7 +93,7 @@ function renderShell(){
  if(screen==='profile'){const look=gearVisuals(profile),key=look.armor+'/'+look.weapon;if(key!==previewKey){previewRig.equip(look.armor);previewRig.equipWeapon(look.weapon);previewKey=key;}}
  $('stats').textContent='Победы: '+profile.wins+' · Поражения: '+profile.losses;
  if(screen==='shop'){$('shop-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'shop')));$('gear-shop').replaceChildren(...Object.keys(GEAR).filter(id=>GEAR[id].price>0).map(id=>gearRow(id,'shop')));}
- if(screen==='inventory'){$('inventory-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'inventory')));$('gear-inventory').replaceChildren(...profile.owned.map(id=>gearRow(id,'inventory')));}
+ if(screen==='inventory'){$('inventory-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'inventory')));$('gear-inventory').replaceChildren(...profile.owned.map(id=>gearRow(id,'inventory')));$('cosmetic-inventory').textContent=profile.cosmetics.length?profile.cosmetics.map(id=>COSMETICS[id]).join(' · '):'Пока нет декоративных находок.';}
 }
 const training=createTrainingController({isVisible:()=>screen==='training',getLook:()=>gearVisuals(profile),onStrike:()=>{const r=practice(profile,Date.now());if(r.ok)update(r);return r;}});
 const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profile,s)))throw Error('Local battle settlement rejected');},onFinish:s=>{
@@ -84,11 +104,17 @@ const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profil
  const used=['food','heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
  $('result-items').textContent='Израсходовано предметов: '+used;
  $('result-level').textContent=profile.level>battleStartLevel?'Новый уровень: '+profile.level:'';
+ if(battleSource==='expedition'&&s.winner==='hero'&&profile.expedition)$('result-reward').textContent+=' · '+profile.expedition.message;
+ $('result-return').dataset.nav=battleSource;$('result-return').textContent=battleSource==='expedition'?'Вернуться к вылазке':'Вернуться на арену';
  show('result');
 }});
 for(const b of document.querySelectorAll('[data-nav]'))b.addEventListener('click',()=>{if(b.dataset.nav==='shop')$('shop-message').textContent='';if(b.dataset.nav==='inventory')$('inventory-message').textContent='';show(b.dataset.nav);});
 $('rest').addEventListener('click',()=>update(rest(profile)));
-$('start-battle').addEventListener('click',()=>{if(screen!=='arena')return;const r=beginEncounter(profile,selectedEnemy);if(!update(r,'arena-hint'))return;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);});
-persist();renderShell();
+function enterBattle(enemy,source,message){const r=beginEncounter(profile,enemy);if(!update(r,message))return;battleSource=source;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);}
+$('start-battle').addEventListener('click',()=>{if(screen==='arena')enterBattle(selectedEnemy,'arena','arena-hint');});
+$('exp-start').addEventListener('click',()=>{if(screen==='expedition'&&update(beginExpedition(profile),'exp-error'))$('exp-error').textContent='';});
+$('exp-fight').addEventListener('click',()=>{if(screen==='expedition'&&profile.expedition?.pending)enterBattle(profile.expedition.pending.enemy,'expedition','exp-error');});
+$('exp-leave').addEventListener('click',()=>{if(screen!=='expedition')return;if(profile.expedition&&!update(leaveExpedition(profile),'exp-error'))return;$('exp-error').textContent='';show('hub');});
+persist();renderShell();if(profile.expedition)show('expedition');
 setInterval(()=>{const expired=refreshLocalActivity();if(expired)renderShell();else renderActivity();},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderShell();});
