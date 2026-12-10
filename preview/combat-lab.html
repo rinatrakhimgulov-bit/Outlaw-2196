@@ -771,6 +771,6 @@ $('rest').addEventListener('click',()=>update(rest(profile)));
 $('start-battle').addEventListener('click',()=>{if(screen!=='arena')return;const r=beginEncounter(profile,selectedEnemy);if(!update(r,'arena-hint'))return;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);});
 persist();renderShell();
 setInterval(()=>{const expired=refreshLocalActivity();if(expired)renderShell();else renderActivity();},1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();else renderShell();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderShell();});
 
 </script></body></html>
