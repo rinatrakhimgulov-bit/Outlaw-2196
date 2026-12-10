@@ -58,6 +58,7 @@ function command(battleId, turn, actor, kind, direction) {
 
 // Battle-local consumables. No persistent inventory or economy.
 const EFFECTS=Object.freeze({
+ food:Object.freeze({amount:15}),
  heal:Object.freeze({amount:30}),
  power:Object.freeze({multiplier:1.5}),
  guard:Object.freeze({multiplier:0.6})
@@ -75,12 +76,12 @@ function createEffects(spec={}){
 }
 function canUse(f,kind){
  if(!Object.hasOwn(EFFECTS,kind)||f.items[kind]<=0)return false;
- return kind==='heal'?f.hp<f.maxHp:!f[kind];
+ return (kind==='heal'||kind==='food')?f.hp<f.maxHp:!f[kind];
 }
 function useEffect(f,kind,rules=DEFAULT_EFFECT_RULES){
  if(!canUse(f,kind))throw new Error('Unavailable item');
  f.items[kind]--;
- if(kind==='heal'){const amount=Math.min(f.maxHp-f.hp,rules.healAmount);f.hp+=amount;return amount;}
+ if(kind==='heal'||kind==='food'){const amount=Math.min(f.maxHp-f.hp,kind==='food'?EFFECTS.food.amount:rules.healAmount);f.hp+=amount;return amount;}
  f[kind]=true;if(kind==='guard')f.guardLeft=rules.guardAttempts;return 0;
 }
 function attackFactor(a,d,rules=DEFAULT_EFFECT_RULES){
@@ -143,7 +144,7 @@ function applyAction(state,action,now,rng=Math.random) {
   if(state.winner) return reject('finished');
   if(!Number.isSafeInteger(now)||now<state.lastAt) return reject('invalid_time');
   if(action?.version!==VERSION||action.battleId!==state.id||action.turn!==state.turn||action.actor!==state.actor||!SIDES.includes(action.actor)) return reject('invalid_command');
-  if(!['attack','timeout','heal','power','guard'].includes(action.kind)||action.kind==='attack'&&!DIRECTIONS.includes(action.direction)) return reject('invalid_action');
+  if(!['attack','timeout','food','heal','power','guard'].includes(action.kind)||action.kind==='attack'&&!DIRECTIONS.includes(action.direction)) return reject('invalid_action');
   if(action.kind==='timeout'&&now<state.deadline) return reject('too_early');
   if(action.kind!=='timeout'&&now>=state.deadline) return reject('expired');
   if(!['attack','timeout'].includes(action.kind)&&!canUse(state.fighters[state.actor],action.kind))return reject('unavailable_item');
@@ -403,11 +404,11 @@ function createVfx(scene){
  function draw(event,m){
   hide();if(!m.contact||m.flash<=0)return;
   const opacity=m.flash;
-  if(['heal','power','guard'].includes(event.kind)){
-   const color=event.kind==='heal'?'#86e5a5':event.kind==='power'?'#f4d28a':'#82b9ff';
+  if(['food','heal','power','guard'].includes(event.kind)){
+   const color=(event.kind==='heal'||event.kind==='food')?'#86e5a5':event.kind==='power'?'#f4d28a':'#82b9ff';
    ring.setAttribute('cx',m.actor.x);ring.setAttribute('cy',182);ring.setAttribute('stroke',color);ring.setAttribute('opacity',opacity*.85);
    label.setAttribute('x',m.actor.x);label.setAttribute('y',85-15*(1-opacity));label.setAttribute('fill',color);label.setAttribute('opacity',opacity);
-   label.textContent=event.kind==='heal'?'+'+event.healing:event.kind==='power'?'УСИЛЕНИЕ':'ЩИТ';return;
+   label.textContent=(event.kind==='heal'||event.kind==='food')?'+'+event.healing:event.kind==='power'?'УСИЛЕНИЕ':'ЩИТ';return;
   }
   if(event.kind!=='attack')return;
   const y={up:132,center:174,down:224}[event.direction]??174;
@@ -456,7 +457,7 @@ function createScene(host){
 
 // Temporary local prototype prices and names, not a production economy.
 const CATALOG=Object.freeze({
- food:Object.freeze({name:'Сухой паёк',price:5,description:'Восстанавливает 15 HP вне боя'}),
+ food:Object.freeze({name:'Сухой паёк',price:5,description:'До 15 HP, в бою и вне боя'}),
  heal:Object.freeze({name:'Медгель',price:15,description:'До 30 HP за ход'}),
  power:Object.freeze({name:'Нейростимулятор',price:20,description:'Следующая попытка атаки ×2,5'}),
  guard:Object.freeze({name:'Энергетический щит',price:18,description:'−65% урона на две попытки'})
@@ -533,7 +534,7 @@ function beginEncounter(p,enemyId='sentinel'){
  const sequence=p.sequence+1;return accept({...p,sequence,active:'local-'+sequence,activeEnemy:enemyId});
 }
 function fighterFromProfile(p){
- return {id:'outlaw',...equippedStats(p),items:{heal:p.items.heal,power:p.items.power,guard:p.items.guard}};
+ return {id:'outlaw',...equippedStats(p),items:{food:p.items.food,heal:p.items.heal,power:p.items.power,guard:p.items.guard}};
 }
 function syncEncounter(p,s){
  if(!p.active||p.active!==s.id)return reject(p,'Бой уже закрыт.');
@@ -541,7 +542,7 @@ function syncEncounter(p,s){
  if(!encounter||s.fighters.enemy.id!==encounter.id)return reject(p,'Противник не соответствует выбранному бою.');
  const f=s.fighters.hero,items={...p.items};
  if(!Number.isSafeInteger(f.hp)||f.hp<0||f.hp>p.maxHp)return reject(p,'Некорректное здоровье.');
- for(const k of ['heal','power','guard']){if(!Number.isSafeInteger(f.items[k])||f.items[k]<0||f.items[k]>items[k])return reject(p,'Некорректный расход предметов.');items[k]=f.items[k];}
+ for(const k of ['food','heal','power','guard']){if(!Number.isSafeInteger(f.items[k])||f.items[k]<0||f.items[k]>items[k])return reject(p,'Некорректный расход предметов.');items[k]=f.items[k];}
  const result={...p,hp:f.hp,items};
  if(s.winner==='hero'){
  const xp=p.xp+encounter.reward.xp,level=levelForXP(xp),maxHp=baseStats(level).hp;
@@ -566,11 +567,13 @@ function nextScreen(current,target){return edges[current]?.includes(target)?targ
 
 function createBattleController({onState,onFinish}){
  const el=id=>document.getElementById(id);
- const buttons=[...document.querySelectorAll('[data-dir]')],itemButtons=[...document.querySelectorAll('[data-item]')];
- const itemNames={heal:'Медгель +30',power:'Урон ×2,5',guard:'Щит −65% ×2'};
+ const itemButtons=[...document.querySelectorAll('[data-item]')];
+ const itemNames={food:'Сухой паёк +15',heal:'Медгель +30',power:'Урон ×2,5',guard:'Щит −65% ×2'};
  const clock=()=>Math.floor(performance.now());
  const scene=createScene(el('arena'));
- let state=null,enemyTimer,finishTimer,gesture=null,busyUntil=0;
+ let state=null,enemyTimer,finishTimer,gesture=null,busyUntil=0,bagOpen=false;
+ const arena=el('arena');
+ function setBag(open){bagOpen=open;gesture=null;el('backpack-panel').hidden=!open;el('battle-stage').hidden=open;el('backpack-open').setAttribute('aria-expanded',String(open));if(state)render();}
  const arrows={up:'↑',center:'→',down:'↓'};
  function canAttack(){return !!state&&!state.winner&&state.actor==='hero'&&clock()<state.deadline&&clock()>=busyUntil;}
  function render(){
@@ -579,7 +582,9 @@ function createBattleController({onState,onFinish}){
  el('status').textContent=state.winner?(state.winner==='hero'?'Победа':'Поражение'):(state.actor==='hero'?'Твой ход':'Ход противника')+' · '+Math.max(0,Math.ceil((state.deadline-clock())/1000))+' с';
  el('round').textContent='Ход '+state.turn;
  el('combo').textContent='Комбо: '+(state.fighters.hero.combo.map(d=>arrows[d]).join(' ')||'—');
- for(const b of buttons)b.disabled=!canAttack();
+ if(bagOpen&&(state.winner||state.actor!=='hero'||clock()>=state.deadline)){setBag(false);return;}
+ arena.dataset.ready=String(canAttack()&&!bagOpen);
+ el('backpack-open').disabled=!canAttack();
  const f=state.fighters.hero;
  for(const b of itemButtons){const k=b.dataset.item;b.textContent=itemNames[k]+' · '+f.items[k];b.disabled=!canAttack()||!canUse(f,k);}
  el('effects').textContent=['hero','enemy'].map(side=>{const x=state.fighters[side];return (side==='hero'?'Герой: ':'Враг: ')+([x.power?'урон ↑':'',x.guard?'щит '+x.guardLeft:''].filter(Boolean).join(', ')||'—');}).join(' | ');
@@ -588,19 +593,19 @@ function createBattleController({onState,onFinish}){
  if(!state)return;const r=applyAction(state,a,clock());
  if(!r.ok)return;state=r.state;onState(state);
  const e=r.events[0],li=document.createElement('li');
- li.textContent=(e.actor==='hero'?'Герой':'Противник')+': '+(e.kind==='timeout'?'пропуск':e.kind==='heal'?'лечение +'+e.healing:e.kind==='power'?'усиление':e.kind==='guard'?'щит':!e.hit?'промах':(e.combo?'КОМБО · ':'')+e.damage+' урона');
+ li.textContent=(e.actor==='hero'?'Герой':'Противник')+': '+(e.kind==='timeout'?'пропуск':e.kind==='food'?'паёк +'+e.healing:e.kind==='heal'?'лечение +'+e.healing:e.kind==='power'?'усиление':e.kind==='guard'?'щит':!e.hit?'промах':(e.combo?'КОМБО · ':'')+e.damage+' урона');
  el('log').prepend(li);
  if(e.kind!=='timeout'){scene.play(e);busyUntil=clock()+scene.duration;}
  render();schedule();
  if(state.winner){const completed=state;finishTimer=setTimeout(()=>{if(state===completed){state=null;onFinish(completed);}},Math.max(0,busyUntil-clock())+100);}
  }
  function schedule(){clearTimeout(enemyTimer);if(!state||state.winner||state.actor!=='enemy')return;const id=state.id,turn=state.turn;enemyTimer=setTimeout(()=>{if(!state||state.id!==id||state.turn!==turn||state.actor!=='enemy'||state.winner)return;if(clock()>=state.deadline)apply(command(id,turn,'enemy','timeout'));else apply(chooseEnemyAction(state));},Math.max(650,busyUntil-clock()+80));}
- function attack(dir){if(canAttack())apply(command(state.id,state.turn,'hero','attack',dir));}
- function start(profile){clearTimeout(enemyTimer);clearTimeout(finishTimer);gesture=null;busyUntil=0;scene.reset();const look=gearVisuals(profile);scene.equip('hero',look.armor,look.weapon);const foe=enemyById(profile.activeEnemy);if(!foe)throw Error('Missing enemy');scene.equip('enemy',foe.skin);el('enemy-name').textContent=foe.name.toUpperCase();el('enemy-level').textContent='Ур. '+foe.level;state=startBattle({id:profile.active,hero:fighterFromProfile(profile),enemy:foe.stats,now:clock(),patterns,enemyPolicy:foe.policy,rules:labRules});state.fighters.hero.hp=profile.hp;el('log').replaceChildren();render();}
- for(const b of itemButtons)b.addEventListener('click',()=>{if(canAttack())apply(command(state.id,state.turn,'hero',b.dataset.item));});
- for(const b of buttons)b.addEventListener('click',()=>attack(b.dataset.dir));
- const arena=el('arena');
- arena.addEventListener('pointerdown',e=>{if(!e.isPrimary||!canAttack())return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,battle:state.id,turn:state.turn};arena.setPointerCapture(e.pointerId);});
+ function attack(dir){if(canAttack()&&!bagOpen)apply(command(state.id,state.turn,'hero','attack',dir));}
+ function start(profile){clearTimeout(enemyTimer);clearTimeout(finishTimer);gesture=null;busyUntil=0;state=null;setBag(false);scene.reset();const look=gearVisuals(profile);scene.equip('hero',look.armor,look.weapon);const foe=enemyById(profile.activeEnemy);if(!foe)throw Error('Missing enemy');scene.equip('enemy',foe.skin);el('enemy-name').textContent=foe.name.toUpperCase();el('enemy-level').textContent='Ур. '+foe.level;state=startBattle({id:profile.active,hero:fighterFromProfile(profile),enemy:foe.stats,now:clock(),patterns,enemyPolicy:foe.policy,rules:labRules});state.fighters.hero.hp=profile.hp;el('log').replaceChildren();render();}
+ for(const b of itemButtons)b.addEventListener('click',()=>{if(bagOpen&&canAttack()&&canUse(state.fighters.hero,b.dataset.item)){setBag(false);apply(command(state.id,state.turn,'hero',b.dataset.item));}});
+ el('backpack-open').addEventListener('click',()=>{if(canAttack())setBag(true);});
+ el('backpack-close').addEventListener('click',()=>setBag(false));
+ arena.addEventListener('pointerdown',e=>{if(!e.isPrimary||bagOpen||!canAttack())return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,battle:state.id,turn:state.turn};arena.setPointerCapture(e.pointerId);});
  arena.addEventListener('pointercancel',()=>gesture=null);
  arena.addEventListener('pointerup',e=>{const g=gesture;gesture=null;if(!state||!g||g.id!==e.pointerId||g.battle!==state.id||g.turn!==state.turn)return;const d=swipeDirection(e.clientX-g.x,e.clientY-g.y);if(d)attack(d);});
  setInterval(()=>{if(state&&!state.winner&&clock()>=state.deadline)apply(command(state.id,state.turn,state.actor,'timeout'));render();},100);
@@ -652,7 +657,7 @@ function renderShell(){
  $('selected-enemy').textContent='Противник: '+enemyById(selectedEnemy).name;
  if(screen==='arena')$('arena-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'arena')));
  if(screen==='bestiary')$('bestiary-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'bestiary')));
- $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
+ $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  const pr=progressInfo(profile.xp),stats=equippedStats(profile);
  $('profile-level').textContent='Уровень '+profile.level;
  $('hero-level').textContent=profile.name+' · уровень '+profile.level;
@@ -671,7 +676,7 @@ const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profil
  const foe=enemyById(s.fighters.enemy.id);
  $('result-detail').textContent=foe.name+' · здоровье '+profile.hp+' / '+profile.maxHp;
  $('result-reward').textContent=s.winner==='hero'?'Награда: +'+foe.reward.credits+' CR · +'+foe.reward.xp+' XP':'Награда: 0 CR · 0 XP';
- const used=['heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
+ const used=['food','heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
  $('result-items').textContent='Израсходовано предметов: '+used;
  $('result-level').textContent=profile.level>battleStartLevel?'Новый уровень: '+profile.level:'';
  show('result');
