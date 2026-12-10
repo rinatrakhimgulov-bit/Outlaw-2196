@@ -15,8 +15,9 @@ export function chooseEnemyAction(state,rng=Math.random) {
    if(a.hp>a.maxHp*.65&&d.hp>d.maxHp*.55&&canUse(a,'power')&&roll<.35)return cmd('power');
   }
   // Choose the next step of an available combo, or start it.
-  const p=state.patterns.find(p=>a.combo.length<p.sequence.length&&a.combo.every((v,i)=>v===p.sequence[i]));
-  if(p&&roll<.8)return cmd('attack',p.sequence[a.combo.length]);
+  let best=null;
+  for(const p of state.patterns)for(let n=0;n<p.sequence.length&&n<=a.combo.length;n++)if(p.sequence.slice(0,n).every((v,i)=>v===a.combo[a.combo.length-n+i])&&(!best||n>best.n))best={p,n};
+  if(best&&roll<.8)return cmd('attack',best.p.sequence[best.n]);
  }
  return cmd('attack',DIRECTIONS[Math.floor(roll*DIRECTIONS.length)]);
 }
