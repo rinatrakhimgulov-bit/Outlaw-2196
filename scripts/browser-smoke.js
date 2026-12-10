@@ -48,6 +48,7 @@ try{
  await click('[data-nav=shop]');await click('[data-buy=power]');await click('[data-buy=food]');assert.equal(await value('#balance'),'75 CR');
  await click('[data-screen=shop] [data-nav=hub]');await click('[data-nav=arena]');assert.equal(await visible('arena'),true);
  await click('#start-battle');assert.equal(await visible('battle'),true);
+ assert.equal(await value('#energy-label'),'Энергия 95 / 100');
  await until(()=>js("!!document.querySelector('#arena svg') && document.querySelector('#arena').dataset.ready==='true'"),'battle ready');
  assert.equal(await value('#hero-label'),'100 / 100 HP');
  assert.equal(await js("document.querySelectorAll('[data-dir]').length"),0);
@@ -133,5 +134,26 @@ try{
  await swipe('center');await until(()=>js("document.querySelector('#arena').dataset.ready==='true'"),'center swipe exchange');
  await swipe('down');await until(()=>js("document.querySelectorAll('#log li').length>=5"),'down swipe');
  assert.deepEqual(errors,[]);
- console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage, open bestiary, backpack and three swipes — PASS');
+ // Energy and Overdrive: fresh profile, training-only acquisition, real swipe and persistence.
+ await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:100,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},wins:0,losses:0,sequence:0,active:null}))");
+ await call('Page.reload');await until(()=>visible('hub'),'training fixture');
+ assert.equal(await value('#energy-label'),'Энергия 100 / 100');
+ await click('[data-nav=training]');assert.equal(await visible('training'),true);
+ const trainingShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/training.png',import.meta.url),Buffer.from(trainingShot.data,'base64'));
+ await js("Math.random=()=>0");
+ const pt=await js("(()=>{const b=document.querySelector('#training-stage').getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};})()");
+ await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
+ await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:pt.x,y:pt.y-45}]});
+ await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await until(()=>js("!document.querySelector('#overdrive-label').hidden"),'training grant');
+ assert.equal(await value('#profile-hp'),'150 / 150 HP');assert.equal(await value('#balance'),'100 CR');
+ assert.equal(await value('#energy-label'),'Энергия 100 / 100');
+ await call('Page.reload');await until(()=>visible('hub'),'bonus persistence');
+ assert.equal(await value('#profile-hp'),'150 / 150 HP');
+ await click('[data-nav=arena]');await click('#start-battle');
+ assert.equal(await value('#hero-label'),'150 / 150 HP');assert.equal(await value('#energy-label'),'Энергия 100 / 100');
+ await js("Math.random=()=>0.1");await swipe('up');
+ await until(()=>js("Array.from(document.querySelectorAll('#log li')).some(e=>e.textContent.includes('Герой: 29 урона'))"),'boosted attack');
+ assert.deepEqual(errors,[]);
+ console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage, open bestiary, backpack, three swipes, energy and training Overdrive — PASS');
 }catch(e){console.error('Chrome startup/runtime diagnostics:',chrome.exitCode,chromeLog);throw e;}finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
