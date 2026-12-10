@@ -1,5 +1,5 @@
 import {CATALOG} from '../../packages/economy/catalog.js';
-import {loadProfile,saveProfile,buy,eat,rest,beginEncounter,syncEncounter,buyGear,equipGear,currentStats,currentHP,practice,beginExpedition,exploreExpedition,leaveExpedition} from '../../packages/world/player.js';
+import {loadProfile,saveProfile,buy,eat,rest,beginEncounter,syncEncounter,buyGear,equipGear,currentStats,currentHP,practice,beginExpedition,exploreExpedition,leaveExpedition,encounterBlockReason} from '../../packages/world/player.js';
 import {GEAR,gearVisuals} from '../../packages/economy/gear.js';
 import {BESTIARY,enemyById,enemyUnlocked} from '../../packages/world/bestiary.js';
 import {GHETTO_SITES,COSMETICS} from '../../packages/world/expedition.js';
@@ -49,7 +49,14 @@ function renderActivity(){
  $('overdrive-label').hidden=!active&&!(profile.active&&profile.activeBoost);
  $('overdrive-label').textContent=active?'OVERDRIVE '+formatActivityTime(a.bonusUntil-clock):'OVERDRIVE · до конца боя';
  $('arena-energy').textContent=active?'Стоимость боя: 0 энергии (Overdrive)':'Стоимость боя: '+ENERGY_COST+' энергии';
- $('start-battle').disabled=profile.hp<=0||!!profile.active||!enemyUnlocked(profile,selectedEnemy)||(!active&&a.energy<ENERGY_COST);
+ const reason=encounterBlockReason(profile,selectedEnemy,now);
+ $('start-battle').disabled=!!reason;
+ $('start-battle').textContent=profile.hp<=0?'Нет здоровья':(!active&&a.energy<ENERGY_COST?'Недостаточно энергии':'Начать бой');
+ $('arena-block').hidden=!reason;
+ $('arena-block').textContent=reason+(!active&&a.energy<ENERGY_COST&&profile.hp>0?' До следующего боя: '+formatActivityTime(a.energyAt+(ENERGY_COST-a.energy)*ENERGY_INTERVAL-clock):'');
+ $('arena-rest').hidden=profile.hp!==0||!!profile.active;
+ $('arena-training').hidden=active||a.energy>=ENERGY_COST||!!profile.active;
+ $('arena-hint').textContent='Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  $('training-status').textContent=active?'Активен: '+formatActivityTime(a.bonusUntil-clock):available?'Бонус доступен · тренируйся':'Следующий бонус через '+formatActivityTime(a.lastGrant+OVERDRIVE_COOLDOWN-clock);
  $('exp-start').disabled=profile.hp<=0||!!profile.active||!!profile.expedition||(!active&&a.energy<ENERGY_COST);
  $('exp-start').textContent='Начать вылазку · '+(active?0:ENERGY_COST)+' энергии';
@@ -81,7 +88,6 @@ function renderShell(){
  if(screen==='arena')$('arena-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'arena')));
  if(screen==='expedition')renderExpedition();
  if(screen==='bestiary')$('bestiary-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'bestiary')));
- $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  const pr=progressInfo(profile.xp),stats=currentStats(profile);
  $('profile-level').textContent='Уровень '+profile.level;
  $('hero-level').textContent=profile.name+' · уровень '+profile.level;
@@ -110,6 +116,8 @@ const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profil
 }});
 for(const b of document.querySelectorAll('[data-nav]'))b.addEventListener('click',()=>{if(b.dataset.nav==='shop')$('shop-message').textContent='';if(b.dataset.nav==='inventory')$('inventory-message').textContent='';show(b.dataset.nav);});
 $('rest').addEventListener('click',()=>update(rest(profile)));
+$('arena-rest').addEventListener('click',()=>{if(screen==='arena')update(rest(profile),'arena-block');});
+$('arena-training').addEventListener('click',()=>{if(screen==='arena'){show('hub');show('training');}});
 function enterBattle(enemy,source,message){const r=beginEncounter(profile,enemy);if(!update(r,message))return;battleSource=source;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);}
 $('start-battle').addEventListener('click',()=>{if(screen==='arena')enterBattle(selectedEnemy,'arena','arena-hint');});
 $('exp-start').addEventListener('click',()=>{if(screen==='expedition'&&update(beginExpedition(profile),'exp-error'))$('exp-error').textContent='';});
