@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {startBattle,applyAction,chooseEnemyAction} from '../packages/core/index.js';
+import {command} from '../packages/contracts/index.js';
+import {labHero,labEnemy,patterns} from '../packages/world/combat-lab.js';
+const fresh=()=>startBattle({id:'effects',hero:labHero,enemy:labEnemy,now:0,patterns,enemyPolicy:'tactical'});
+const act=(s,k='attack',r=0,d='up')=>applyAction(s,command(s.id,s.turn,s.actor,k,d),s.lastAt+1,()=>r);
+const step=(s,k='attack',r=0,d='up')=>{const a=act(s,k,r,d);assert.equal(a.ok,true);return a.state;};
+test('heal unavailable at full HP, does not consume item or turn',()=>{const s=fresh(),r=act(s,'heal');assert.equal(r.ok,false);assert.equal(r.state,s);assert.equal(s.fighters.hero.items.heal,2);});
+test('heal clamps HP and consumes exactly one item and turn',()=>{let s=step(step(fresh(),'attack'),'attack');const hp=s.fighters.hero.hp;const r=act(s,'heal');assert.equal(r.ok,true);assert.equal(r.events[0].healing,100-hp);assert.equal(r.state.fighters.hero.hp,100);assert.equal(r.state.fighters.hero.items.heal,1);assert.equal(r.state.actor,'enemy');assert.equal(s.fighters.hero.items.heal,2);});
+test('power increases next damage and is consumed',()=>{let s=step(step(fresh(),'power'),'attack');const r=act(s);assert.equal(r.events[0].damage,29);assert.equal(r.state.fighters.hero.power,false);assert.equal(r.state.fighters.hero.items.power,0);});
+test('guard reduces incoming damage and is consumed',()=>{const s=step(fresh(),'guard');const r=act(s);assert.equal(r.events[0].damage,11);assert.equal(r.state.fighters.hero.guard,false);});
+test('power and guard consumed on miss by design',()=>{let s=step(step(fresh(),'power'),'guard');const r=act(s,'attack',.99);assert.equal(r.events[0].damage,0);assert.equal(r.state.fighters.hero.power,false);assert.equal(r.state.fighters.enemy.guard,false);});
+test('late consumable rejected',()=>{const s=fresh();const r=applyAction(s,command(s.id,s.turn,'hero','power'),s.deadline,()=>0);assert.equal(r.reason,'expired');assert.equal(s.fighters.hero.items.power,1);});
+test('item use clears combo and cannot stack or repeat',()=>{let s=step(step(fresh(),'attack'),'attack');s=step(s,'power');assert.deepEqual(s.fighters.hero.combo,[]);s=step(s,'attack');assert.equal(act(s,'power').ok,false);});
+test('tactical enemy heals when low and cannot finish',()=>{const s=step(fresh());s.fighters.enemy.hp=30;assert.equal(chooseEnemyAction(s,()=>.9).kind,'heal');s.fighters.hero.hp=1;assert.equal(chooseEnemyAction(s,()=>.9).kind,'attack');});
+test('tactical enemy continues matching combo suffix',()=>{const s=step(fresh());s.fighters.enemy.combo=['center','up','up'];assert.equal(chooseEnemyAction(s,()=>.5).direction,'down');});
