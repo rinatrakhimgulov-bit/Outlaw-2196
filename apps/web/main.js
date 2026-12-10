@@ -1,46 +1,35 @@
-import {startBattle,applyAction,chooseEnemyAction} from '../../packages/core/index.js';
-import {command} from '../../packages/contracts/index.js';
-import {labHero,labEnemy,patterns,labRules} from '../../packages/world/combat-lab.js';
-import {swipeDirection} from '../../packages/art/input.js';
-import {createScene} from '../../packages/art/scene.js';
-import {canUse} from '../../packages/core/effects.js';
+import {CATALOG} from '../../packages/economy/catalog.js';
+import {loadProfile,saveProfile,buy,eat,rest,beginEncounter,syncEncounter} from '../../packages/world/player.js';
+import {nextScreen} from './navigation.js';
+import {createBattleController} from './battle.js';
 const $=id=>document.getElementById(id);
-const buttons=[...document.querySelectorAll('[data-dir]')];
-const itemButtons=[...document.querySelectorAll('[data-item]')];
-const itemNames={heal:'Лечение +30',power:'Урон ×2,5',guard:'Щит −65% ×2'};
-const clock=()=>Math.floor(performance.now());
-const scene=createScene($('arena'));
-let state,enemyTimer,serial=0,gesture=null,busyUntil=0,heavy=false;
-const arrows={up:'↑',center:'→',down:'↓'};
-function canAttack(){return !state.winner&&state.actor==='hero'&&clock()<state.deadline&&clock()>=busyUntil;}
-function render(){
- for(const side of ['hero','enemy']){const f=state.fighters[side];$(side+'-hp').max=f.maxHp;$(side+'-hp').value=f.hp;$(side+'-label').textContent=f.hp+' / '+f.maxHp+' HP';}
- $('status').textContent=state.winner?(state.winner==='hero'?'Победа':'Поражение'):(state.actor==='hero'?'Твой ход':'Ход противника')+' · '+Math.max(0,Math.ceil((state.deadline-clock())/1000))+' с';
- $('round').textContent='Ход '+state.turn;
- $('combo').textContent='Комбо: '+(state.fighters.hero.combo.map(d=>arrows[d]).join(' ')||'—');
- for(const b of buttons)b.disabled=!canAttack();
- const f=state.fighters.hero;
- for(const b of itemButtons){const k=b.dataset.item;b.textContent=itemNames[k]+' · '+f.items[k];b.disabled=!canAttack()||!canUse(f,k);}
- $('effects').textContent=['hero','enemy'].map(side=>{const x=state.fighters[side];return (side==='hero'?'Герой: ':'Враг: ')+([x.power?'урон ↑':'',x.guard?'щит '+x.guardLeft:''].filter(Boolean).join(', ')||'—');}).join(' | ');
+const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)};
+const loaded=loadProfile(storage);
+let profile=loaded.profile,screen='hub',battleStartItems=null,storageWarning=loaded.warning;
+function persist(){if(!saveProfile(storage,profile))storageWarning='Локальное сохранение недоступно. Прогресс может потеряться при закрытии.';const e=$('save-warning');e.hidden=!storageWarning;e.textContent=storageWarning;}
+function show(target){const next=nextScreen(screen,target);if(next===screen&&target!==screen)return false;screen=next;for(const e of document.querySelectorAll('[data-screen]'))e.hidden=e.dataset.screen!==screen;renderShell();window.scrollTo(0,0);return true;}
+function update(r,messageId){if(!r.ok){if(messageId)$(messageId).textContent=r.reason;return false;}profile=r.profile;persist();renderShell();return true;}
+function rowItem(id,mode){const item=CATALOG[id],wrap=document.createElement('div');wrap.className='item-row';const icon=document.createElement('span');icon.className='menu-icon';icon.textContent={food:'▧',heal:'+',power:'ϟ',guard:'⬡'}[id];const desc=document.createElement('div'),name=document.createElement('b'),detail=document.createElement('small');name.textContent=item.name;detail.textContent=item.description+' · В запасе: '+profile.items[id];desc.append(name,detail);wrap.append(icon,desc);
+ if(mode==='shop'||id==='food'){const b=document.createElement('button');b.textContent=mode==='shop'?item.price+' CR':'Съесть';b.dataset[mode==='shop'?'buy':'eat']=id;b.disabled=mode==='shop'?profile.credits<item.price:profile.items.food===0||profile.hp>=profile.maxHp;b.addEventListener('click',()=>{const ok=update(mode==='shop'?buy(profile,id):eat(profile),mode==='shop'?'shop-message':'inventory-message');if(ok)$(mode==='shop'?'shop-message':'inventory-message').textContent=mode==='shop'?'Куплено: '+item.name:'Здоровье восстановлено.';});wrap.append(b);}
+ return wrap;
 }
-function apply(a){
- const r=applyAction(state,a,clock());
- if(!r.ok)return;state=r.state;
- const e=r.events[0],li=document.createElement('li');
- li.textContent=(e.actor==='hero'?'Герой':'Противник')+': '+(e.kind==='timeout'?'пропуск':e.kind==='heal'?'лечение +'+e.healing:e.kind==='power'?'усиление':e.kind==='guard'?'щит':!e.hit?'промах':(e.combo?'КОМБО · ':'')+e.damage+' урона');
- $('log').prepend(li);
- if(e.kind!=='timeout'){scene.play(e);busyUntil=clock()+scene.duration;}
- render();schedule();
+function renderShell(){
+ $('balance').textContent=profile.credits+' CR';$('profile-hp').textContent=profile.hp+' / '+profile.maxHp+' HP';
+ $('rest').hidden=profile.hp!==0;$('start-battle').disabled=profile.hp<=0||!!profile.active;
+ $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
+ $('stats').textContent='Победы: '+profile.wins+' · Поражения: '+profile.losses;
+ if(screen==='shop')$('shop-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'shop')));
+ if(screen==='inventory')$('inventory-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'inventory')));
 }
-function schedule(){clearTimeout(enemyTimer);if(state.winner||state.actor!=='enemy')return;const id=state.id,turn=state.turn;enemyTimer=setTimeout(()=>{if(state.id!==id||state.turn!==turn||state.actor!=='enemy'||state.winner)return;if(clock()>=state.deadline)apply(command(id,turn,'enemy','timeout'));else apply(chooseEnemyAction(state));},Math.max(650,busyUntil-clock()+80));}
-function attack(dir){if(canAttack())apply(command(state.id,state.turn,'hero','attack',dir));}
-function restart(){clearTimeout(enemyTimer);gesture=null;busyUntil=0;scene.reset();state=startBattle({id:'local-'+(++serial),hero:labHero,enemy:labEnemy,now:clock(),patterns,enemyPolicy:'tactical',rules:labRules});$('log').replaceChildren();render();}
-for(const b of itemButtons)b.addEventListener('click',()=>{if(canAttack())apply(command(state.id,state.turn,'hero',b.dataset.item));});
-for(const b of buttons)b.addEventListener('click',()=>attack(b.dataset.dir));
-$('restart').addEventListener('click',restart);
-$('skin').addEventListener('click',()=>{heavy=!heavy;scene.equip('hero',heavy?'heavy':'outlaw');$('skin').setAttribute('aria-pressed',String(heavy));});
-const arena=$('arena');
-arena.addEventListener('pointerdown',e=>{if(!e.isPrimary||!canAttack())return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,battle:state.id,turn:state.turn};arena.setPointerCapture(e.pointerId);});
-arena.addEventListener('pointercancel',()=>gesture=null);
-arena.addEventListener('pointerup',e=>{const g=gesture;gesture=null;if(!g||g.id!==e.pointerId||g.battle!==state.id||g.turn!==state.turn)return;const d=swipeDirection(e.clientX-g.x,e.clientY-g.y);if(d)attack(d);});
-restart();setInterval(()=>{if(!state.winner&&clock()>=state.deadline)apply(command(state.id,state.turn,state.actor,'timeout'));render();},100);
+const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profile,s)))throw Error('Local battle settlement rejected');},onFinish:s=>{
+ $('result-title').textContent=s.winner==='hero'?'Победа':'Поражение';
+ $('result-detail').textContent='Sentinel · здоровье '+profile.hp+' / '+profile.maxHp;
+ $('result-reward').textContent=s.winner==='hero'?'Награда: +20 CR':'Награда: 0 CR';
+ const used=['heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
+ $('result-items').textContent='Израсходовано предметов: '+used;
+ show('result');
+}});
+for(const b of document.querySelectorAll('[data-nav]'))b.addEventListener('click',()=>{if(b.dataset.nav==='shop')$('shop-message').textContent='';if(b.dataset.nav==='inventory')$('inventory-message').textContent='';show(b.dataset.nav);});
+$('rest').addEventListener('click',()=>update(rest(profile)));
+$('start-battle').addEventListener('click',()=>{if(screen!=='arena')return;const r=beginEncounter(profile);if(!update(r,'arena-hint'))return;battleStartItems={...profile.items};show('battle');battle.start(profile);});
+persist();renderShell();
