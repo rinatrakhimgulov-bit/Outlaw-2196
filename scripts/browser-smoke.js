@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtemp,readFile,rm,access} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm,access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -28,6 +28,8 @@ try{
  await until(()=>js("!!document.querySelector('#arena svg') && document.querySelector('#status').textContent.includes('Твой ход')"),'scene ready');
  assert.equal(await js("document.querySelector('#hero-label').textContent"),'100 / 100 HP');
  assert.equal(await js("document.documentElement.scrollWidth <= innerWidth"),true);
+ await sleep(150);
+ const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/scene.png',import.meta.url),Buffer.from(shot.data,'base64'));
  await js("document.querySelector('#skin').click()");
  assert.equal(await js("!!document.querySelector('#arena [fill=\"#9a8c68\"]')"),true);
  await js("document.querySelector('[data-dir=up]').click()");
