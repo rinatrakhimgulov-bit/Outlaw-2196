@@ -18,7 +18,7 @@ export function eat(p){
  if(p.active||p.items.food<1||p.hp>=p.maxHp)return reject(p,'Паёк недоступен или здоровье полное.');
  return accept({...p,hp:Math.min(p.maxHp,p.hp+15),items:{...p.items,food:p.items.food-1}});
 }
-export function rest(p){return p.active?reject(p,'Сначала завершите бой.'):accept({...p,hp:p.maxHp});}
+export function rest(p){return p.active||p.hp!==0?reject(p,'Экстренное восстановление доступно только после поражения.'):accept({...p,hp:p.maxHp});}
 export function beginEncounter(p){
  if(p.active||p.hp<=0)return reject(p,'Бой недоступен. Восстановите здоровье в городе.');
  const sequence=p.sequence+1;return accept({...p,sequence,active:'local-'+sequence});
