@@ -4,7 +4,7 @@ import {patterns,labRules} from '../../packages/world/combat-lab.js';
 import {swipeDirection} from '../../packages/art/input.js';
 import {createScene} from '../../packages/art/scene.js';
 import {canUse} from '../../packages/core/effects.js';
-import {fighterFromProfile} from '../../packages/world/player.js';
+import {fighterFromProfile,currentHP} from '../../packages/world/player.js';
 import {gearVisuals} from '../../packages/economy/gear.js';
 import {enemyById} from '../../packages/world/bestiary.js';
 export function createBattleController({onState,onFinish}){
@@ -43,7 +43,7 @@ export function createBattleController({onState,onFinish}){
  }
  function schedule(){clearTimeout(enemyTimer);if(!state||state.winner||state.actor!=='enemy')return;const id=state.id,turn=state.turn;enemyTimer=setTimeout(()=>{if(!state||state.id!==id||state.turn!==turn||state.actor!=='enemy'||state.winner)return;if(clock()>=state.deadline)apply(command(id,turn,'enemy','timeout'));else apply(chooseEnemyAction(state));},Math.max(650,busyUntil-clock()+80));}
  function attack(dir){if(canAttack()&&!bagOpen)apply(command(state.id,state.turn,'hero','attack',dir));}
- function start(profile){clearTimeout(enemyTimer);clearTimeout(finishTimer);gesture=null;busyUntil=0;state=null;setBag(false);scene.reset();const look=gearVisuals(profile);scene.equip('hero',look.armor,look.weapon);const foe=enemyById(profile.activeEnemy);if(!foe)throw Error('Missing enemy');scene.equip('enemy',foe.skin);el('enemy-name').textContent=foe.name.toUpperCase();el('enemy-level').textContent='Ур. '+foe.level;state=startBattle({id:profile.active,hero:fighterFromProfile(profile),enemy:foe.stats,now:clock(),patterns,enemyPolicy:foe.policy,rules:labRules});state.fighters.hero.hp=profile.hp;el('log').replaceChildren();render();}
+ function start(profile){clearTimeout(enemyTimer);clearTimeout(finishTimer);gesture=null;busyUntil=0;state=null;setBag(false);scene.reset();const look=gearVisuals(profile);scene.equip('hero',look.armor,look.weapon);const foe=enemyById(profile.activeEnemy);if(!foe)throw Error('Missing enemy');scene.equip('enemy',foe.skin);el('enemy-name').textContent=foe.name.toUpperCase();el('enemy-level').textContent='Ур. '+foe.level;state=startBattle({id:profile.active,hero:fighterFromProfile(profile),enemy:foe.stats,now:clock(),patterns,enemyPolicy:foe.policy,rules:labRules});state.fighters.hero.hp=currentHP(profile);el('log').replaceChildren();render();}
  for(const b of itemButtons)b.addEventListener('click',()=>{if(bagOpen&&canAttack()&&canUse(state.fighters.hero,b.dataset.item)){setBag(false);apply(command(state.id,state.turn,'hero',b.dataset.item));}});
  el('backpack-open').addEventListener('click',()=>{if(canAttack())setBag(true);});
  el('backpack-close').addEventListener('click',()=>setBag(false));
