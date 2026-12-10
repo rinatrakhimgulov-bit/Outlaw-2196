@@ -7,6 +7,10 @@ const circle=(p,cx,cy,r,fill)=>svg('circle',{cx,cy,r,fill},p);
 export const SKINS=Object.freeze({
  outlaw:{shell:'#526778',dark:'#253746',edge:'#8da4ad',light:'#6fe9e2',visor:'#13232c',blade:'#8eeae5'},
  sentinel:{shell:'#756a67',dark:'#37383d',edge:'#9a8b7b',light:'#ff735e',visor:'#291a20',blade:'#ff9275'},
+ raider:{shell:'#5b7972',dark:'#213a35',edge:'#8eb7a8',light:'#b8ff6d',visor:'#122921',blade:'#c6ff8c'},
+ bulwark:{shell:'#8c7854',dark:'#3a3529',edge:'#c5aa70',light:'#ffc45c',visor:'#211f16',blade:'#ffd57c'},
+ reaper:{shell:'#6c455f',dark:'#302237',edge:'#ba819b',light:'#ff62a5',visor:'#281321',blade:'#ff8bc1'},
+ warden:{shell:'#5d647e',dark:'#232b44',edge:'#a8b7e0',light:'#af9dff',visor:'#171e33',blade:'#cfbdff'},
  aegis:{shell:'#48577e',dark:'#1f293f',edge:'#a0b6d2',light:'#a8a0ff',visor:'#172039',blade:'#c3b8ff'},
  heavy:{shell:'#9a8c68',dark:'#30393e',edge:'#d0c49d',light:'#92f2e8',visor:'#14252d',blade:'#f2e6a3'}
 });
@@ -48,7 +52,7 @@ export function createRig(parent,kind='outlaw'){
  path(armor,'M-16 -57 L0 -49 16 -57 12 -52 0 -43 -12 -52Z',s.dark);
  rect(armor,-3,-40,6,12,s.light,1);rect(armor,-4,-11,8,7,s.dark);
  if(skinName==='heavy'||skinName==='aegis'){path(armor,'M-37 -65 L-22 -77 -10 -54 -29 -41 -41 -49Z',s.shell);path(armor,'M23 -77 L40 -64 42 -45 25 -40 12 -55Z',s.shell);}
- if(kind==='sentinel'){path(armor,'M-43 -59 L-25 -70 -15 -47 -32 -37Z',s.shell);path(armor,'M23 -67 L43 -57 37 -35 19 -44Z',s.shell);circle(armor,0,-39,11,s.dark);circle(armor,0,-39,8,s.edge);circle(armor,0,-39,5,s.light);rect(armor,-33,-56,8,4,s.light);rect(armor,27,-56,8,4,s.light);}
+ if(kind==='sentinel'){if(skinName==='bulwark'||skinName==='warden'){path(armor,'M-49 -62 L-25 -78 -10 -46 -38 -28 -52 -41Z',s.edge);path(armor,'M25 -78 L49 -62 52 -41 38 -28 10 -46Z',s.edge);}if(skinName==='reaper'){path(armor,'M-28 -63 L-44 -81 -42 -45 -22 -36Z',s.edge);path(armor,'M28 -63 L44 -81 42 -45 22 -36Z',s.edge);}path(armor,'M-43 -59 L-25 -70 -15 -47 -32 -37Z',s.shell);path(armor,'M23 -67 L43 -57 37 -35 19 -44Z',s.shell);circle(armor,0,-39,11,s.dark);circle(armor,0,-39,8,s.edge);circle(armor,0,-39,5,s.light);rect(armor,-33,-56,8,4,s.light);rect(armor,27,-56,8,4,s.light);}
  else {path(armor,'M-24 -62 L-35 -49 -29 -35 -16 -47Z',s.edge);path(armor,'M19 -64 L34 -54 30 -39 16 -49Z',s.shell);}
  path(slots.head,kind==='sentinel'?'M-17 -23 L12 -25 23 -12 18 7 0 15 -18 6 -23 -11Z':'M-16 -23 L12 -23 20 -13 18 6 7 15 -9 13 -19 0 -21 -12Z',s.shell);
  path(slots.head,'M-16 -11 L19 -11 16 -1 -14 0Z',s.visor);
