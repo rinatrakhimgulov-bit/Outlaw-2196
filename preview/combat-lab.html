@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OUTLAW · Combat Lab</title><style>*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#0d141d;color:#dce7eb;font:15px system-ui,sans-serif}main{max-width:820px;margin:auto;padding:16px 18px 30px}header{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #293943}header small{font-weight:800;letter-spacing:3px;color:#89e1dc}.version{font-size:10px;letter-spacing:1px;color:#aab8bf}.intro h1{font-size:29px;letter-spacing:-.7px;margin:17px 0 2px}.intro p{margin:0 0 18px;color:#9daeb7;font-size:13px}.fighters{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fighters article:last-child{text-align:right}.name{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.name b{font-size:13px;letter-spacing:1px}.name span{font-size:11px;color:#9daeb7}meter{display:block;width:100%;height:13px;appearance:none}meter::-webkit-meter-bar{background:#26333e;border:none;border-radius:4px}meter::-webkit-meter-optimum-value{background:#6dd2c6;border-radius:4px}#enemy-hp::-webkit-meter-optimum-value{background:#e98a77}.fighters p{font-size:12px;font-variant-numeric:tabular-nums;color:#afc0c8;margin:4px 0 12px}#arena{background:#17242d;touch-action:none;user-select:none;overflow:hidden;border:1px solid #334956;border-radius:10px}#arena svg{display:block;width:100%;height:auto}.statusline{display:flex;justify-content:space-between;align-items:center;gap:8px}#status{font-weight:700;color:#9fe0d8;margin:14px 0 5px}#round{font-size:12px;color:#8da2ab}#combo{color:#b4c6cc;font-size:13px;margin:0 0 13px}#actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}button{background:#1b2c37;color:#e5f1f3;border:1px solid #344d59;border-radius:7px;padding:12px;font:inherit;cursor:pointer;min-height:44px}#actions button{display:grid;justify-items:center;gap:3px;padding:8px;font-size:12px}#actions strong{font-size:25px;line-height:1;color:#91e0d9}button:disabled{opacity:.42;cursor:default}button:focus-visible{outline:2px solid #91e0d9;outline-offset:2px}.hint,footer{font-size:11px;color:#8da2ab}.tools{display:flex;gap:8px;margin:12px 0}.tools button{flex:1;font-size:12px}details{border-top:1px solid #293943;padding-top:12px}summary{cursor:pointer;color:#aec0c8;font-size:13px}#log{padding-left:22px;font-size:13px;color:#aabdc8;max-height:140px;overflow:auto}#log li{margin:6px 0}footer{margin-top:16px}@media(max-width:420px){main{padding:10px 12px 24px}.name span{display:none}.intro h1{font-size:24px}}
 #consumables{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#consumables button{font-size:12px;padding:8px;border-color:#485b54;color:#c0e0cb}#effects{min-height:15px;margin:6px 0}#consumables button:disabled{opacity:.42}
 </style></head>
-<body><main><header><small>OUTLAW / 2196</small><span class="version">COMBAT LAB · 0.3</span></header>
+<body><main><header><small>OUTLAW / 2196</small><span class="version">COMBAT LAB · 0.4</span></header>
 <section class="intro"><h1>Combat Lab</h1><p>Испытательный полигон · сектор 01</p></section>
 <div class="fighters">
 <article><div class="name"><b>OUTLAW</b><span>Изгой</span></div><meter id="hero-hp" min="0" max="100" value="100"></meter><p id="hero-label"></p></article>
@@ -16,7 +16,7 @@
 <p class="hint">Свайп по арене или кнопка. Комбо: ↑ ↑ ↓ →</p>
 <div class="tools"><button id="restart">Новый бой</button><button id="skin">Сменить вид брони</button></div>
 <details open><summary>Журнал боя</summary><ol id="log" aria-live="polite"></ol></details>
-<footer>Технические векторные модели · параметры боя предварительные · смена брони визуальная</footer>
+<footer>Технические векторные модели · экспериментальный баланс 0.4 · смена брони визуальная</footer>
 </main><script type="module">
 /** Combat protocol v1. All times are integer milliseconds. */
 const VERSION = 1;
@@ -33,25 +33,31 @@ const EFFECTS=Object.freeze({
  power:Object.freeze({multiplier:1.5}),
  guard:Object.freeze({multiplier:0.6})
 });
+const DEFAULT_EFFECT_RULES=Object.freeze({healAmount:30,powerMultiplier:1.5,guardMultiplier:.6,guardAttempts:1});
+function effectRules(input={}){
+ const rules={...DEFAULT_EFFECT_RULES,...input};
+ if(!Number.isSafeInteger(rules.healAmount)||rules.healAmount<1||!Number.isFinite(rules.powerMultiplier)||rules.powerMultiplier<1||!Number.isFinite(rules.guardMultiplier)||rules.guardMultiplier<=0||rules.guardMultiplier>1||!Number.isSafeInteger(rules.guardAttempts)||rules.guardAttempts<1||rules.guardAttempts>10)throw new RangeError('Invalid effect rules');
+ return {healAmount:rules.healAmount,powerMultiplier:rules.powerMultiplier,guardMultiplier:rules.guardMultiplier,guardAttempts:rules.guardAttempts};
+}
 function createEffects(spec={}){
  const items={};
  for(const k of Object.keys(EFFECTS)){const n=spec[k]??0;if(!Number.isSafeInteger(n)||n<0)throw new RangeError('Invalid item count');items[k]=n;}
- return {items,power:false,guard:false};
+ return {items,power:false,guard:false,guardLeft:0};
 }
 function canUse(f,kind){
  if(!Object.hasOwn(EFFECTS,kind)||f.items[kind]<=0)return false;
  return kind==='heal'?f.hp<f.maxHp:!f[kind];
 }
-function useEffect(f,kind){
+function useEffect(f,kind,rules=DEFAULT_EFFECT_RULES){
  if(!canUse(f,kind))throw new Error('Unavailable item');
  f.items[kind]--;
- if(kind==='heal'){const amount=Math.min(f.maxHp-f.hp,EFFECTS.heal.amount);f.hp+=amount;return amount;}
- f[kind]=true;return 0;
+ if(kind==='heal'){const amount=Math.min(f.maxHp-f.hp,rules.healAmount);f.hp+=amount;return amount;}
+ f[kind]=true;if(kind==='guard')f.guardLeft=rules.guardAttempts;return 0;
 }
-function attackFactor(a,d){
- const factor=(a.power?EFFECTS.power.multiplier:1)*(d.guard?EFFECTS.guard.multiplier:1);
+function attackFactor(a,d,rules=DEFAULT_EFFECT_RULES){
+ const factor=(a.power?rules.powerMultiplier:1)*(d.guard?rules.guardMultiplier:1);
  // Consumed by the next attempted attack, including a miss.
- a.power=false;d.guard=false;return factor;
+ a.power=false;if(d.guard){d.guardLeft=Math.max(0,d.guardLeft-1);d.guard=d.guardLeft>0;}return factor;
 }
 
 
@@ -78,11 +84,11 @@ function advanceCombo(history,direction,patterns) {
 
 
 
-function startBattle({id,hero,enemy,now,turnMs=30000,patterns=[],enemyPolicy='random'}) {
+function startBattle({id,hero,enemy,now,turnMs=30000,patterns=[],enemyPolicy='random',rules={}}) {
   if(typeof id!=='string'||!id||!Number.isSafeInteger(now)||!Number.isSafeInteger(turnMs)||turnMs<=0) throw new TypeError('Invalid battle');
   if(!patterns.every(p=>typeof p.id==='string'&&Array.isArray(p.sequence)&&p.sequence.length>=2&&p.sequence.every(d=>DIRECTIONS.includes(d))&&Number.isFinite(p.multiplier)&&p.multiplier>=1)) throw new TypeError('Invalid combo');
   if(!['random','tactical'].includes(enemyPolicy))throw new TypeError('Invalid policy');
-  return {version:VERSION,id,enemyPolicy,turn:1,actor:'hero',lastAt:now,deadline:now+turnMs,turnMs,patterns:structuredClone(patterns),fighters:{hero:fighter(hero),enemy:fighter(enemy)},winner:null};
+  return {version:VERSION,id,enemyPolicy,effectRules:effectRules(rules),turn:1,actor:'hero',lastAt:now,deadline:now+turnMs,turnMs,patterns:structuredClone(patterns),fighters:{hero:fighter(hero),enemy:fighter(enemy)},winner:null};
 }
 function applyAction(state,action,now,rng=Math.random) {
   const reject=reason=>({ok:false,reason,state,events:[]});
@@ -98,7 +104,7 @@ function applyAction(state,action,now,rng=Math.random) {
   if(action.kind==='attack'){
     const roll=rng();
     if(!Number.isFinite(roll)||roll<0||roll>=1) return reject('invalid_rng');
-    const factor=attackFactor(a,d);
+    const factor=attackFactor(a,d,next.effectRules);
     event.direction=action.direction;
     event.hit=roll<a.hitChance;
     if(event.hit){
@@ -109,8 +115,8 @@ function applyAction(state,action,now,rng=Math.random) {
       d.hp-=event.damage;
     } else a.combo=[];
   } else if(action.kind==='timeout') a.combo=[];
-  else {event.healing=useEffect(a,action.kind);a.combo=[];}
-  event.effects={hero:{power:next.fighters.hero.power,guard:next.fighters.hero.guard},enemy:{power:next.fighters.enemy.power,guard:next.fighters.enemy.guard}};
+  else {event.healing=useEffect(a,action.kind,next.effectRules);a.combo=[];}
+  event.effects={hero:{power:next.fighters.hero.power,guard:next.fighters.hero.guard,guardLeft:next.fighters.hero.guardLeft},enemy:{power:next.fighters.enemy.power,guard:next.fighters.enemy.guard,guardLeft:next.fighters.enemy.guardLeft}};
   next.lastAt=now;
   if(d.hp===0) next.winner=actor;
   else {next.turn++;next.actor=target;next.deadline=now+next.turnMs;}
@@ -126,12 +132,12 @@ function chooseEnemyAction(state,rng=Math.random) {
  const roll=rng();
  if(!Number.isFinite(roll)||roll<0||roll>=1) throw new RangeError('Invalid RNG');
  const cmd=(kind,dir)=>command(state.id,state.turn,'enemy',kind,dir);
- const a=state.fighters.enemy,d=state.fighters.hero;
+ const a=state.fighters.enemy,d=state.fighters.hero,rules=state.effectRules;
  if(state.enemyPolicy==='tactical'){
   // Prefer a finishing attempt over spending a turn on a buff.
-  if(d.hp>damage(a,d,(a.power?1.5:1)*(d.guard?.6:1))){
+  if(d.hp>damage(a,d,(a.power?rules.powerMultiplier:1)*(d.guard?rules.guardMultiplier:1))){
    if(a.hp<=a.maxHp*.45&&canUse(a,'heal'))return cmd('heal');
-   if(a.hp<=damage(d,a)*(d.power?1.5:1)&&canUse(a,'guard'))return cmd('guard');
+   if(a.hp<=damage(d,a)*(d.power?rules.powerMultiplier:1)&&canUse(a,'guard'))return cmd('guard');
    if(a.hp>a.maxHp*.65&&d.hp>d.maxHp*.55&&canUse(a,'power')&&roll<.35)return cmd('power');
   }
   // Choose the next step of an available combo, or start it.
@@ -150,6 +156,9 @@ const patterns=[{id:'crush',sequence:['up','up','down','center'],multiplier:2}];
 // Experimental loadouts for interactive lab; baseline fixtures above stay unchanged.
 const labHero={...hero,items:{heal:2,power:1,guard:1}};
 const labEnemy={...enemy,items:{heal:1,power:1,guard:1}};
+
+// Candidate only: stronger effects compensate for spending a full turn.
+const labRules={healAmount:30,powerMultiplier:2.5,guardMultiplier:.35,guardAttempts:2};
 
 // Translate a gesture to one direction, without calculating damage.
 function swipeDirection(dx,dy,minimum=24){
@@ -271,7 +280,7 @@ function createScene(host){
 const $=id=>document.getElementById(id);
 const buttons=[...document.querySelectorAll('[data-dir]')];
 const itemButtons=[...document.querySelectorAll('[data-item]')];
-const itemNames={heal:'Лечение +30',power:'Урон ×1,5',guard:'Щит −40%'};
+const itemNames={heal:'Лечение +30',power:'Урон ×2,5',guard:'Щит −65% ×2'};
 const clock=()=>Math.floor(performance.now());
 const scene=createScene($('arena'));
 let state,enemyTimer,serial=0,gesture=null,busyUntil=0,heavy=false;
@@ -285,7 +294,7 @@ function render(){
  for(const b of buttons)b.disabled=!canAttack();
  const f=state.fighters.hero;
  for(const b of itemButtons){const k=b.dataset.item;b.textContent=itemNames[k]+' · '+f.items[k];b.disabled=!canAttack()||!canUse(f,k);}
- $('effects').textContent=['hero','enemy'].map(side=>{const x=state.fighters[side];return (side==='hero'?'Герой: ':'Враг: ')+([x.power?'урон ↑':'',x.guard?'щит':''].filter(Boolean).join(', ')||'—');}).join(' | ');
+ $('effects').textContent=['hero','enemy'].map(side=>{const x=state.fighters[side];return (side==='hero'?'Герой: ':'Враг: ')+([x.power?'урон ↑':'',x.guard?'щит '+x.guardLeft:''].filter(Boolean).join(', ')||'—');}).join(' | ');
 }
 function apply(a){
  const r=applyAction(state,a,clock());
@@ -298,7 +307,7 @@ function apply(a){
 }
 function schedule(){clearTimeout(enemyTimer);if(state.winner||state.actor!=='enemy')return;const id=state.id,turn=state.turn;enemyTimer=setTimeout(()=>{if(state.id!==id||state.turn!==turn||state.actor!=='enemy'||state.winner)return;if(clock()>=state.deadline)apply(command(id,turn,'enemy','timeout'));else apply(chooseEnemyAction(state));},Math.max(650,busyUntil-clock()+80));}
 function attack(dir){if(canAttack())apply(command(state.id,state.turn,'hero','attack',dir));}
-function restart(){clearTimeout(enemyTimer);gesture=null;busyUntil=0;scene.reset();state=startBattle({id:'local-'+(++serial),hero:labHero,enemy:labEnemy,now:clock(),patterns,enemyPolicy:'tactical'});$('log').replaceChildren();render();}
+function restart(){clearTimeout(enemyTimer);gesture=null;busyUntil=0;scene.reset();state=startBattle({id:'local-'+(++serial),hero:labHero,enemy:labEnemy,now:clock(),patterns,enemyPolicy:'tactical',rules:labRules});$('log').replaceChildren();render();}
 for(const b of itemButtons)b.addEventListener('click',()=>{if(canAttack())apply(command(state.id,state.turn,'hero',b.dataset.item));});
 for(const b of buttons)b.addEventListener('click',()=>attack(b.dataset.dir));
 $('restart').addEventListener('click',restart);
