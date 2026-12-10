@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {weightedPick,selectWorldEvent} from '../packages/world/random-events.js';
+import {rollLoot} from '../packages/world/loot.js';
+const w=[{id:'empty',weight:0},{id:'fight',weight:60},{id:'cache',weight:30},{id:'quiet',weight:10}];
+const loot=[{id:'credits',kind:'currency',chance:1,quantity:10},{id:'food',kind:'consumable',chance:.25,quantity:2},{id:'mask',kind:'cosmetic',chance:.01,quantity:1}];
+test('weighted boundary and zero weight',()=>{for(const [r,id] of [[0,'fight'],[.599,'fight'],[.6,'cache'],[.9,'quiet'],[.9999,'quiet']])assert.equal(weightedPick(w,e=>e.weight,()=>r).id,id);});
+test('empty pool returns null without RNG',()=>{assert.equal(weightedPick([],e=>e.weight,()=>{throw Error('unused');}),null);assert.equal(weightedPick([{weight:0}],e=>e.weight,()=>0),null);});
+test('invalid weights and random values rejected',()=>{assert.throws(()=>weightedPick([{weight:-1}],e=>e.weight,()=>0));assert.throws(()=>weightedPick(w,e=>e.weight,()=>1));assert.throws(()=>weightedPick(w,e=>e.weight,()=>NaN));});
+test('exhausted event excluded, counts immutable',()=>{const events=[{id:'cache',weight:99,maxVisits:1},{id:'fight',weight:1}],counts={cache:1};assert.equal(selectWorldEvent(events,counts,()=>0).id,'fight');assert.deepEqual(counts,{cache:1});assert.equal(selectWorldEvent(events.slice(0,1),counts,()=>0),null);});
+test('duplicate events and malformed counts fail closed',()=>{assert.throws(()=>selectWorldEvent([w[1],w[1]],{},()=>0));assert.throws(()=>selectWorldEvent(w,{fight:-1},()=>0));});
+test('loot rolls independently, multiple items possible',()=>{assert.deepEqual(rollLoot(loot,()=>0).map(x=>x.id),['credits','food','mask']);assert.deepEqual(rollLoot(loot,()=>.9).map(x=>x.id),['credits']);});
+test('zero chance and guaranteed drop do not consume random numbers',()=>{assert.deepEqual(rollLoot([loot[0],{...loot[1],chance:0}],()=>{throw Error('unused');}),[{id:'credits',kind:'currency',quantity:10}]);});
+test('loot validation precedes any RNG; cosmetic not stat-bearing',()=>{let calls=0;assert.throws(()=>rollLoot([loot[1],{...loot[2],quantity:2}],()=>{calls++;return 0;}));assert.equal(calls,0);assert.throws(()=>rollLoot([loot[1],loot[1]],()=>0));assert.deepEqual(rollLoot([{...loot[2],attack:999}],()=>0),[{id:'mask',kind:'cosmetic',quantity:1}]);});
+test('seeded sample converges to configured probabilities',()=>{let x=2196;const rng=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};const counts={fight:0,cache:0,quiet:0,food:0,mask:0};for(let i=0;i<100000;i++){counts[weightedPick(w,e=>e.weight,rng).id]++;for(const d of rollLoot(loot,rng))if(d.id!=='credits')counts[d.id]++;}assert.ok(Math.abs(counts.fight/100000-.6)<.008);assert.ok(Math.abs(counts.cache/100000-.3)<.008);assert.ok(Math.abs(counts.quiet/100000-.1)<.008);assert.ok(Math.abs(counts.food/100000-.25)<.008);assert.ok(Math.abs(counts.mask/100000-.01)<.002);});
