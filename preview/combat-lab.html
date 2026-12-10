@@ -13,8 +13,10 @@
 .swipe-guide{display:flex;justify-content:space-around;gap:6px;color:#a6bbc4;font-size:12px;padding:10px 0}.swipe-guide span{pointer-events:none}#arena[data-ready=true]{border-color:#76b9b0}#backpack-open{width:100%;margin:8px 0 0;background:#203641;border-color:#58757f}.bag-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.bag-heading h2{margin:0;font-size:19px}.bag-heading button{font-size:12px}.bag-items{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bag-items button{font-size:13px;color:#c0e0cb}.panel h3{font-size:13px;color:#a6bbc4;margin:16px 0 8px}#backpack-panel{margin:10px 0}
 
 .activity-bar{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:0 0 14px;padding:10px 12px;border:1px solid #344650;border-radius:8px;background:#17252e;font-size:12px}.activity-bar meter{grid-column:1/-1}.activity-bar small{color:#a6bbc4}.activity-bar b{color:#e4c487;text-align:right}.training-bonus h2{color:#e4c487;font-size:17px;margin:0}.training-bonus p{font-size:13px}.training-bonus progress{width:100%;accent-color:#e4c487}#training-stage{touch-action:none;user-select:none;overflow:hidden;border:1px solid #506773;border-radius:10px;background:#17242d}#training-stage svg{display:block;width:100%;height:auto}#training-hit{color:#9be0d9;font-weight:700;font-size:13px}
+
+.ghetto-banner{background:linear-gradient(140deg,#34313b,#14232b);border-color:#655765}.ghetto-banner small{color:#d5b475;letter-spacing:1.5px}.ghetto-banner h2{margin:8px 0;font-size:19px}.ghetto-banner p{color:#afc0c8;font-size:13px}.exp-site{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:4px 12px}.exp-site small{grid-column:1;color:#9eb3bd}.exp-site i{grid-column:2;grid-row:1/3;font-style:normal;color:#d5b475}#exp-progress{font-size:13px;color:#a6bbc4}#exp-error{color:#e8a394;font-size:13px}
 </style></head>
-<body><main><header><small>OUTLAW / 2196</small><span class="version">ENERGY & OVERDRIVE · 0.9</span></header>
+<body><main><header><small>OUTLAW / 2196</small><span class="version">EXPEDITION FOUNDATION · 1.0</span></header>
 <div id="profile-bar" class="profile-bar"><div><b>Изгой</b><span id="profile-level">Уровень 1</span></div><div><b id="balance">100 CR</b><span id="profile-hp">100 / 100 HP</span></div></div>
 <div class="activity-bar"><span id="energy-label">Энергия 100 / 100</span><meter id="energy-meter" min="0" max="100" value="100"></meter><small id="energy-next"></small><b id="overdrive-label" hidden></b></div>
 <p id="save-warning" role="status" hidden></p>
@@ -23,6 +25,7 @@
  <div class="menu-list">
  <button data-nav="arena"><span class="menu-icon">⚔</span><span><b>Арена</b><small>Выбрать противника</small></span><i>›</i></button>
  <button data-nav="training"><span class="menu-icon">ϟ</span><span><b>Тренировочный зал</b><small>Комбо и шанс Overdrive</small></span><i>›</i></button>
+ <button data-nav="expedition"><span class="menu-icon">⌖</span><span><b>Гетто</b><small>Разведка и добыча</small></span><i>›</i></button>
  <button data-nav="shop"><span class="menu-icon">▣</span><span><b>Магазин</b><small>Продукты и боевые расходники</small></span><i>›</i></button>
  <button data-nav="inventory"><span class="menu-icon">▤</span><span><b>Инвентарь</b><small>Предметы и запасы</small></span><i>›</i></button>
  <button data-nav="profile"><span class="menu-icon">◇</span><span><b>Персонаж</b><small>Характеристики и экипировка</small></span><i>›</i></button>
@@ -32,9 +35,10 @@
 </section>
 <section data-screen="arena" hidden><div class="intro"><h1>Арена</h1><p>Транзитная палуба · сектор 01. Все противники доступны.</p></div><div id="arena-list" class="menu-list"></div><div class="panel"><p id="selected-enemy"></p><button id="start-battle" class="primary">Начать бой</button><p id="arena-energy" class="hint"></p><p id="arena-hint" class="hint"></p></div><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="training" hidden><div class="intro"><h1>Тренировочный зал</h1><p>Бесплатная тренировка · без опыта и валюты</p></div><div class="panel training-bonus"><h2>OVERDRIVE</h2><p>+50% атаки и здоровья · без расхода энергии на 2 часа</p><p id="training-status"></p><progress id="training-progress" max="600000" value="0"></progress><p id="training-credit" class="hint"></p></div><div id="training-stage" aria-label="Тренировочная сцена. Удар свайпом."></div><div class="swipe-guide"><span>↑ Верх</span><span>↔ Центр</span><span>↓ Низ</span></div><p id="training-hit" role="status">Проведи пальцем по сцене</p><p class="hint">Комбо: ↑ ↑ ↓ →. Удары дают шанс бонуса, но не приносят XP или CR.</p><button class="back" data-nav="hub">‹ В убежище</button></section>
+<section data-screen="expedition" hidden><div class="intro"><h1>Гетто</h1><p>Заброшенный район · сектор 02</p></div><div class="panel ghetto-banner"><small>ВНЕ БЕЗОПАСНОЙ ЗОНЫ</small><h2>Разведывательная вылазка</h2><p>Три участка. Противники, тайники и редкие находки.</p></div><button id="exp-start" class="primary">Начать вылазку</button><div id="exp-active" hidden><p id="exp-progress"></p><div id="exp-sites" class="menu-list"></div><div class="panel"><p id="exp-message" role="status"></p><button id="exp-fight" class="primary" hidden>Вступить в бой</button></div></div><p id="exp-error" role="status"></p><button id="exp-leave" class="back">‹ В убежище</button></section>
 <section data-screen="bestiary" hidden><div class="intro"><h1>Бестиарий</h1><p>Досье сектора 01</p></div><div id="bestiary-list" class="menu-list"></div><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="shop" hidden><div class="intro"><h1>Магазин</h1><p>Торговый терминал · кредиты CR</p></div><h2 class="section-title">Расходники</h2><div id="shop-list" class="menu-list"></div><h2 class="section-title">Экипировка</h2><div id="gear-shop" class="menu-list"></div><p id="shop-message" role="status"></p><button class="back" data-nav="hub">‹ В убежище</button></section>
-<section data-screen="inventory" hidden><div class="intro"><h1>Инвентарь</h1><p>Снаряжение и расходники</p></div><h2 class="section-title">Расходники</h2><div id="inventory-list" class="menu-list"></div><h2 class="section-title">Снаряжение</h2><div id="gear-inventory" class="menu-list"></div><p id="inventory-message" role="status"></p><button class="back" data-nav="hub">‹ В убежище</button></section>
+<section data-screen="inventory" hidden><div class="intro"><h1>Инвентарь</h1><p>Снаряжение и расходники</p></div><h2 class="section-title">Расходники</h2><div id="inventory-list" class="menu-list"></div><h2 class="section-title">Снаряжение</h2><div id="gear-inventory" class="menu-list"></div><h2 class="section-title">Коллекция декора</h2><div id="cosmetic-inventory" class="menu-list"></div><p id="inventory-message" role="status"></p><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="profile" hidden><div class="intro"><h1>Персонаж</h1><p id="hero-level">Изгой · уровень 1</p></div><div class="panel"><div id="hero-preview" aria-label="Внешность персонажа"></div><p id="xp-label"></p><progress id="xp-bar" value="0" max="50"></progress><p id="weapon-label"></p><p id="armor-label"></p><p id="combat-stats"></p><p id="stats"></p></div><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="chat" hidden><div class="intro"><h1>Чат</h1><p>Общий канал</p></div><div class="panel chat-empty"><b>Нет подключения к серверу</b><p>Онлайн-чат будет доступен после подключения игровой инфраструктуры.</p></div><div class="chat-input"><input placeholder="Сообщение" disabled aria-label="Сообщение"><button disabled>Отправить</button></div><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="battle" hidden><section class="intro"><h1>Сражение</h1><p>Транзитная палуба · сектор 01</p></section>
@@ -50,7 +54,7 @@
 
 <details><summary>Журнал боя</summary><ol id="log" aria-live="polite"></ol></details>
 </section>
-<section data-screen="result" hidden><div class="intro"><h1 id="result-title"></h1><p id="result-detail"></p></div><div class="panel"><p id="result-reward"></p><p id="result-items"></p><p id="result-level"></p></div><button class="primary" data-nav="arena">Вернуться на арену</button></section>
+<section data-screen="result" hidden><div class="intro"><h1 id="result-title"></h1><p id="result-detail"></p></div><div class="panel"><p id="result-reward"></p><p id="result-items"></p><p id="result-level"></p></div><button class="primary" id="result-return" data-nav="arena">Вернуться на арену</button></section>
 <footer>Локальный прототип · экономика и правила восстановления предварительные</footer>
 </main><script type="module">
 /** Combat protocol v1. All times are integer milliseconds. */
@@ -516,6 +520,131 @@ function trainingStrike(a,now,rng=Math.random){
 function scaledHP(hp,max,boost){return boost?Math.ceil(hp*OVERDRIVE_FACTOR):hp;}
 function baseHP(hp,max,boost){return boost&&hp>0?Math.max(1,Math.floor(hp/OVERDRIVE_FACTOR)):hp;}
 
+/*
+MIT License
+
+Copyright (c) 2026 Arif Enes Aydin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+// Weighted selection adapted from Medieval Quest, system.js Util.weightedPick.
+// Copyright (c) 2026 Arif Enes Aydin, MIT; see third-party/medieval-quest-MIT.txt.
+// OUTLAW changes: explicit RNG, validation, zero-weight exclusion, empty result.
+function checkedRoll(rng){
+ if(typeof rng!=='function')throw new TypeError('RNG required');
+ const value=rng();
+ if(!Number.isFinite(value)||value<0||value>=1)throw new RangeError('RNG must return [0,1)');
+ return value;
+}
+function weightedPick(entries,weightOf,rng){
+ if(!Array.isArray(entries)||typeof weightOf!=='function')throw new TypeError('Invalid event pool');
+ const pool=entries.map(entry=>{const weight=weightOf(entry);if(!Number.isFinite(weight)||weight<0)throw new RangeError('Invalid weight');return {entry,weight};}).filter(e=>e.weight>0);
+ const total=pool.reduce((sum,e)=>sum+e.weight,0);
+ if(!Number.isFinite(total))throw new RangeError('Weight overflow');
+ if(!pool.length)return null;
+ let roll=checkedRoll(rng)*total;
+ for(const {entry,weight} of pool){if(roll<weight)return entry;roll-=weight;}
+ return pool.at(-1).entry;
+}
+// Pure selector: caller commits a resolved event only once. No game state mutation.
+function selectWorldEvent(events,counts,rng){
+ if(!Array.isArray(events)||!counts||typeof counts!=='object')throw new TypeError('Invalid exploration state');
+ const ids=new Set();
+ const pool=events.filter(e=>{
+  if(!e||typeof e.id!=='string'||!e.id||ids.has(e.id)||!Number.isFinite(e.weight)||e.weight<0)throw new RangeError('Invalid event');
+  ids.add(e.id);
+  if(e.maxVisits!==undefined&&(!Number.isSafeInteger(e.maxVisits)||e.maxVisits<0))throw new RangeError('Invalid visit limit');
+  const visits=Object.hasOwn(counts,e.id)?counts[e.id]:0;
+  if(!Number.isSafeInteger(visits)||visits<0)throw new RangeError('Invalid visit count');
+  return e.maxVisits===undefined||visits<e.maxVisits;
+ });
+ return weightedPick(pool,e=>e.weight,rng);
+}
+
+// Independent item rolls inspired by JS-Dungeon entity drop tables and Medieval Quest combat rewards.
+// This is an original OUTLAW implementation. No React, inventory mutation or client authority.
+
+function rollLoot(table,rng){
+ if(!Array.isArray(table))throw new TypeError('Invalid loot table');
+ const ids=new Set();
+ for(const entry of table){
+  if(!entry||typeof entry.id!=='string'||!entry.id||ids.has(entry.id)||!['currency','consumable','cosmetic'].includes(entry.kind)||!Number.isFinite(entry.chance)||entry.chance<0||entry.chance>1||!Number.isSafeInteger(entry.quantity)||entry.quantity<1)throw new RangeError('Invalid loot entry');
+  if(entry.kind==='cosmetic'&&entry.quantity!==1)throw new RangeError('Cosmetics must be unique per roll');
+  ids.add(entry.id);
+ }
+ const drops=[];
+ for(const entry of table){
+  if(entry.chance===1||(entry.chance>0&&checkedRoll(rng)<entry.chance))drops.push({id:entry.id,kind:entry.kind,quantity:entry.quantity});
+ }
+ return drops;
+}
+
+
+
+
+
+// Prototype content only; the engine is independent of names and artwork.
+const COSMETICS=Object.freeze({streetMask:'Маска разведчика',dustCape:'Плащ пустошей',neonBadge:'Неоновая эмблема'});
+const lootEntry=(id,kind,chance,quantity)=>Object.freeze({id,kind,chance,quantity});
+const cache=Object.freeze([lootEntry('credits','currency',1,12),lootEntry('food','consumable',.5,1),lootEntry('streetMask','cosmetic',.03,1)]);
+const battleLoot=Object.freeze([lootEntry('food','consumable',.25,1),lootEntry('dustCape','cosmetic',.02,1),lootEntry('neonBadge','cosmetic',.01,1)]);
+const site=(id,name,description,enemy,weights)=>Object.freeze({id,name,description,enemy,events:Object.freeze([{id:'fight',weight:weights[0]},{id:'cache',weight:weights[1]},{id:'quiet',weight:weights[2]}].map(Object.freeze))});
+const GHETTO_SITES=Object.freeze([
+ site('alley','Переулок','Заброшенные торговые ряды','sentinel',[45,40,15]),
+ site('warehouse','Склад','Остатки припасов и патруль','raider',[55,35,10]),
+ site('checkpoint','Блокпост','Тяжёлый охранный механизм','bulwark',[70,20,10])
+]);
+function expeditionDefaults(){return {expedition:null,expeditionSeq:0,cosmetics:[]};}
+function validExpeditionFields(p){
+ if(!Number.isSafeInteger(p.expeditionSeq)||p.expeditionSeq<0||!Array.isArray(p.cosmetics)||new Set(p.cosmetics).size!==p.cosmetics.length||!p.cosmetics.every(x=>Object.hasOwn(COSMETICS,x)))return false;
+ const e=p.expedition;if(e===null)return true;
+ if(!e||e.id!=='exp-'+p.expeditionSeq||p.expeditionSeq===0||!Array.isArray(e.visited)||new Set(e.visited).size!==e.visited.length||!e.visited.every(id=>GHETTO_SITES.some(s=>s.id===id))||typeof e.message!=='string')return false;
+ return e.pending===null?!p.active:!!GHETTO_SITES.find(s=>s.id===e.pending?.site&&s.enemy===e.pending?.enemy&&e.visited.includes(s.id))&&(!p.active||p.activeEnemy===e.pending.enemy);
+}
+function expeditionLoot(p,table,rng){
+ const items={...p.items},cosmetics=[...p.cosmetics],received=[];let credits=p.credits;
+ for(const d of rollLoot(table,rng)){
+  if(d.kind==='currency'&&d.id==='credits'){credits+=d.quantity;received.push('+'+d.quantity+' CR');}
+  else if(d.kind==='consumable'&&Object.hasOwn(CATALOG,d.id)){items[d.id]+=d.quantity;received.push(CATALOG[d.id].name+' ×'+d.quantity);}
+  else if(d.kind==='cosmetic'&&Object.hasOwn(COSMETICS,d.id)&&!cosmetics.includes(d.id)){cosmetics.push(d.id);received.push(COSMETICS[d.id]);}
+ }
+ return {profile:{...p,credits,items,cosmetics},received};
+}
+function newExpedition(p){const expeditionSeq=p.expeditionSeq+1;return {...p,expeditionSeq,expedition:{id:'exp-'+expeditionSeq,visited:[],pending:null,message:'Выбери участок для разведки.'}};}
+function investigateSite(p,id,rng){
+ const e=p.expedition,s=GHETTO_SITES.find(x=>x.id===id);
+ if(!e||p.active||e.pending||!s||e.visited.includes(id)||p.hp<=0)return {ok:false,profile:p,reason:'Разведка недоступна.'};
+ const event=selectWorldEvent(s.events,{},rng);
+ let q={...p,expedition:{...e,visited:[...e.visited,id]}};
+ if(event.id==='fight')q.expedition={...q.expedition,pending:{site:id,enemy:s.enemy},message:'Обнаружен противник: '+enemyById(s.enemy).name};
+ else if(event.id==='cache'){const r=expeditionLoot(q,cache,rng);q={...r.profile,expedition:{...q.expedition,message:'Тайник: '+r.received.join(', ')}};}
+ else q.expedition={...q.expedition,message:'Участок исследован. Ничего не найдено.'};
+ return {ok:true,profile:q};
+}
+function finishExpeditionFight(p,winner,rng){
+ if(!p.expedition?.pending)return p;
+ if(winner==='enemy')return {...p,expedition:null};
+ const r=expeditionLoot(p,battleLoot,rng);
+ return {...r.profile,expedition:{...p.expedition,pending:null,message:'Победа. '+(r.received.length?'Дополнительная добыча: '+r.received.join(', '):'Дополнительной добычи нет.')}};
+}
+
+
 
 
 
@@ -523,10 +652,10 @@ function baseHP(hp,max,boost){return boost&&hp>0?Math.max(1,Math.floor(hp/OVERDR
 
 // Keep the storage key so the 0.6 profile can be migrated in place.
 const PROFILE_KEY='outlaw.profile.v1';
-function newProfile(now=0){return {version:3,activity:newActivity(now),activeBoost:false,kills:emptyKills(),activeEnemy:null,name:'Изгой',level:1,xp:0,credits:100,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},owned:['basicBlade','lightArmor'],equipment:{weapon:'basicBlade',armor:'lightArmor'},wins:0,losses:0,sequence:0,active:null};}
+function newProfile(now=0){return {version:3,...expeditionDefaults(),activity:newActivity(now),activeBoost:false,kills:emptyKills(),activeEnemy:null,name:'Изгой',level:1,xp:0,credits:100,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},owned:['basicBlade','lightArmor'],equipment:{weapon:'basicBlade',armor:'lightArmor'},wins:0,losses:0,sequence:0,active:null};}
 function commonValid(p){return !!p&&typeof p.name==='string'&&['credits','hp','wins','losses','sequence'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&Number.isSafeInteger(p.maxHp)&&p.hp<=p.maxHp&&Object.keys(CATALOG).every(k=>Number.isSafeInteger(p.items?.[k])&&p.items[k]>=0)&&(p.active===null||(typeof p.active==='string'&&p.active==='local-'+p.sequence));}
 function validProfile(p){
- if(!commonValid(p)||!validActivity(p.activity)||typeof p.activeBoost!=='boolean'||(p.active===null&&p.activeBoost)||p.version!==3||!Number.isSafeInteger(p.xp)||p.xp<0||p.level!==levelForXP(p.xp)||p.maxHp!==baseStats(p.level).hp)return false;
+ if(!commonValid(p)||!validActivity(p.activity)||!validExpeditionFields(p)||typeof p.activeBoost!=='boolean'||(p.active===null&&p.activeBoost)||p.version!==3||!Number.isSafeInteger(p.xp)||p.xp<0||p.level!==levelForXP(p.xp)||p.maxHp!==baseStats(p.level).hp)return false;
  if(!p.kills||!BESTIARY.every(e=>Number.isSafeInteger(p.kills[e.id])&&p.kills[e.id]>=0)||BESTIARY.reduce((sum,e)=>sum+p.kills[e.id],0)!==p.wins||!(p.active===null?p.activeEnemy===null:enemyUnlocked(p,p.activeEnemy)))return false;
  return Array.isArray(p.owned)&&new Set(p.owned).size===p.owned.length&&p.owned.includes('basicBlade')&&p.owned.includes('lightArmor')&&p.owned.every(id=>Object.hasOwn(GEAR,id)&&GEAR[id].level<=p.level)&&['weapon','armor'].every(slot=>p.owned.includes(p.equipment?.[slot])&&GEAR[p.equipment[slot]].slot===slot);
 }
@@ -537,7 +666,7 @@ function migrateProfile(p){
  const xp=p.wins*WIN_XP,level=levelForXP(xp),maxHp=baseStats(level).hp;
  return {...p,version:3,kills:{...emptyKills(),sentinel:p.wins},activeEnemy:p.active===null?null:'sentinel',xp,level,maxHp,hp:p.hp===0?0:p.hp+maxHp-p.maxHp,owned:['basicBlade','lightArmor'],equipment:{weapon:'basicBlade',armor:'lightArmor'}};
 }
-function loadProfile(store,now=Date.now()){try{const raw=store.getItem(PROFILE_KEY);if(raw===null)return {profile:newProfile(now),warning:''};const original=JSON.parse(raw),migrated=migrateProfile(original),p=migrated&&migrated.activity===undefined?{...migrated,activity:newActivity(now),activeBoost:false}:migrated;if(!validProfile(p))throw Error('invalid save');const interrupted=p.active!==null;return {profile:{...p,activity:refreshActivity(p.activity,now),active:null,activeEnemy:null,activeBoost:false},warning:[original.version===1?'Профиль обновлён. Опыт начислен за прежние победы.':original.version===2?'Профиль обновлён. Победы над Sentinel сохранены.':'',interrupted?'Незавершённый бой закрыт. Потраченные предметы и полученный урон сохранены.':''].filter(Boolean).join(' ')};}catch{return {profile:newProfile(now),warning:'Сохранение недоступно или повреждено. Запущен новый локальный профиль.'};}}
+function loadProfile(store,now=Date.now()){try{const raw=store.getItem(PROFILE_KEY);if(raw===null)return {profile:newProfile(now),warning:''};const original=JSON.parse(raw),migrated=migrateProfile(original),activityProfile=migrated&&migrated.activity===undefined?{...migrated,activity:newActivity(now),activeBoost:false}:migrated,p=activityProfile&&activityProfile.expeditionSeq===undefined?{...activityProfile,...expeditionDefaults()}:activityProfile;if(!validProfile(p))throw Error('invalid save');const interrupted=p.active!==null;return {profile:{...p,activity:refreshActivity(p.activity,now),expedition:interrupted?null:p.expedition,active:null,activeEnemy:null,activeBoost:false},warning:[original.version===1?'Профиль обновлён. Опыт начислен за прежние победы.':original.version===2?'Профиль обновлён. Победы над Sentinel сохранены.':'',interrupted?'Незавершённый бой закрыт. Потраченные предметы и полученный урон сохранены.':''].filter(Boolean).join(' ')};}catch{return {profile:newProfile(now),warning:'Сохранение недоступно или повреждено. Запущен новый локальный профиль.'};}}
 function saveProfile(store,p){try{store.setItem(PROFILE_KEY,JSON.stringify(p));return true;}catch{return false;}}
 const reject=(p,reason)=>({ok:false,profile:p,reason});
 const accept=p=>({ok:true,profile:p});
@@ -565,8 +694,16 @@ function eat(p){
  return accept({...p,hp:Math.min(p.maxHp,p.hp+15),items:{...p.items,food:p.items.food-1}});
 }
 function rest(p){return p.active||p.hp!==0?reject(p,'Экстренное восстановление доступно только после поражения.'):accept({...p,hp:p.maxHp});}
+function beginExpedition(p,now=Date.now()){
+ if(p.active||p.expedition||p.hp<=0)return reject(p,'Вылазка недоступна.');
+ const charge=consumeEnergy(p.activity,now);if(!charge.ok)return reject(p,'Недостаточно энергии.');
+ return accept(newExpedition({...p,activity:charge.activity}));
+}
+function exploreExpedition(p,id,rng=Math.random){return investigateSite(p,id,rng);}
+function leaveExpedition(p){return p.active||!p.expedition?reject(p,'Сейчас нельзя вернуться.'):accept({...p,expedition:null});}
 function beginEncounter(p,enemyId='sentinel',now=Date.now()){
  if(p.active||p.hp<=0)return reject(p,'Бой недоступен. Восстановите здоровье в городе.');
+ if(p.expedition&&p.expedition.pending?.enemy!==enemyId)return reject(p,'Завершите текущую вылазку.');
  if(!enemyUnlocked(p,enemyId))return reject(p,'Неизвестный противник.');
  const charge=consumeEnergy(p.activity,now);if(!charge.ok)return reject(p,'Недостаточно энергии.');
  const sequence=p.sequence+1;return accept({...p,activity:charge.activity,activeBoost:charge.boost,sequence,active:'local-'+sequence,activeEnemy:enemyId});
@@ -576,11 +713,11 @@ function currentStats(p,now=Date.now()){
  return {...stats,hp:scaledHP(stats.hp,stats.hp,boost),attack:boost?Math.round(stats.attack*OVERDRIVE_FACTOR):stats.attack};
 }
 function currentHP(p,now=Date.now()){return scaledHP(p.hp,p.maxHp,p.active?p.activeBoost:bonusActive(p.activity,now));}
-function practice(p,now,rng=Math.random){if(p.active)return {...reject(p,'Сначала завершите бой.'),granted:false};const r=trainingStrike(p.activity,now,rng);return r.ok?{...accept({...p,activity:r.activity}),granted:r.granted}:{...reject(p,'Слишком быстро.'),granted:false};}
+function practice(p,now,rng=Math.random){if(p.active||p.expedition)return {...reject(p,'Сначала вернитесь в город.'),granted:false};const r=trainingStrike(p.activity,now,rng);return r.ok?{...accept({...p,activity:r.activity}),granted:r.granted}:{...reject(p,'Слишком быстро.'),granted:false};}
 function fighterFromProfile(p){
  return {id:'outlaw',...currentStats(p),items:{food:p.items.food,heal:p.items.heal,power:p.items.power,guard:p.items.guard}};
 }
-function syncEncounter(p,s){
+function syncEncounter(p,s,rng=Math.random){
  if(!p.active||p.active!==s.id)return reject(p,'Бой уже закрыт.');
  const encounter=enemyById(p.activeEnemy);
  if(!encounter||s.fighters.enemy.id!==encounter.id)return reject(p,'Противник не соответствует выбранному бою.');
@@ -590,14 +727,14 @@ function syncEncounter(p,s){
  const result={...p,hp:baseHP(f.hp,p.maxHp,p.activeBoost),items};
  if(s.winner==='hero'){
  const xp=p.xp+encounter.reward.xp,level=levelForXP(xp),maxHp=baseStats(level).hp;
- return accept({...result,active:null,activeEnemy:null,activeBoost:false,kills:{...p.kills,[encounter.id]:p.kills[encounter.id]+1},wins:p.wins+1,credits:p.credits+encounter.reward.credits,xp,level,maxHp,hp:Math.min(maxHp,result.hp+maxHp-p.maxHp)});
+ return accept(finishExpeditionFight({...result,active:null,activeEnemy:null,activeBoost:false,kills:{...p.kills,[encounter.id]:p.kills[encounter.id]+1},wins:p.wins+1,credits:p.credits+encounter.reward.credits,xp,level,maxHp,hp:Math.min(maxHp,result.hp+maxHp-p.maxHp)},'hero',rng));
  }
- if(s.winner==='enemy')return accept({...result,active:null,activeEnemy:null,activeBoost:false,losses:p.losses+1});
+ if(s.winner==='enemy')return accept(finishExpeditionFight({...result,active:null,activeEnemy:null,activeBoost:false,losses:p.losses+1},'enemy',rng));
  return accept(result);
 }
 
 // Explicit screen graph. Combat results return to their source, not a new battle.
-const edges={hub:['arena','shop','inventory','chat','profile','bestiary','training'],arena:['hub','battle'],battle:['result'],result:['arena'],shop:['hub'],inventory:['hub'],chat:['hub'],profile:['hub'],bestiary:['hub'],training:['hub']};
+const edges={hub:['arena','shop','inventory','chat','profile','bestiary','training','expedition'],arena:['hub','battle'],battle:['result'],result:['arena','expedition'],shop:['hub'],inventory:['hub'],chat:['hub'],profile:['hub'],bestiary:['hub'],training:['hub'],expedition:['hub','battle']};
 function nextScreen(current,target){return edges[current]?.includes(target)?target:current;}
 
 
@@ -689,10 +826,11 @@ function createTrainingController({isVisible,onStrike,getLook}){
 
 
 
+
 const $=id=>document.getElementById(id);
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)};
 const loaded=loadProfile(storage);
-let profile=loaded.profile,screen='hub',battleStartItems=null,battleStartLevel=1,selectedEnemy='sentinel',storageWarning=loaded.warning;
+let profile=loaded.profile,screen='hub',battleStartItems=null,battleStartLevel=1,battleSource='arena',selectedEnemy='sentinel',storageWarning=loaded.warning;
 const previewSvg=svg('svg',{viewBox:'0 0 240 240',role:'img','aria-label':'Экипированный герой'},$('hero-preview'));
 const previewRig=createRig(previewSvg,'outlaw');previewRig.pose({...idlePose('hero'),x:120,y:221});
 let previewKey='';
@@ -730,16 +868,35 @@ function renderActivity(){
  $('arena-energy').textContent=active?'Стоимость боя: 0 энергии (Overdrive)':'Стоимость боя: '+ENERGY_COST+' энергии';
  $('start-battle').disabled=profile.hp<=0||!!profile.active||!enemyUnlocked(profile,selectedEnemy)||(!active&&a.energy<ENERGY_COST);
  $('training-status').textContent=active?'Активен: '+formatActivityTime(a.bonusUntil-clock):available?'Бонус доступен · тренируйся':'Следующий бонус через '+formatActivityTime(a.lastGrant+OVERDRIVE_COOLDOWN-clock);
+ $('exp-start').disabled=profile.hp<=0||!!profile.active||!!profile.expedition||(!active&&a.energy<ENERGY_COST);
+ $('exp-start').textContent='Начать вылазку · '+(active?0:ENERGY_COST)+' энергии';
+ $('exp-fight').disabled=profile.hp<=0||!!profile.active||(!active&&a.energy<ENERGY_COST);
+ $('exp-fight').textContent='Вступить в бой · '+(active?0:ENERGY_COST)+' энергии';
  $('training-progress').value=a.trainingMs;
  $('training-credit').textContent=available?'Активная тренировка: '+Math.floor(a.trainingMs/1000)+' / '+TRAINING_LIMIT/1000+' с':'Тренировка остаётся бесплатной.';
 }
 function refreshLocalActivity(){const previous=profile.activity,now=Date.now(),next=refreshActivity(previous,now),expired=bonusActive(previous,previous.clock)!==bonusActive(next,now);profile={...profile,activity:next};if(previous.energy!==next.energy||expired)persist();return expired;}
+function renderExpedition(){
+ const exp=profile.expedition;
+ $('exp-start').hidden=!!exp;$('exp-active').hidden=!exp;
+ $('exp-leave').textContent=exp?'Завершить вылазку и вернуться':'‹ В убежище';
+ if(!exp)return;
+ $('exp-progress').textContent='Исследовано: '+exp.visited.length+' / '+GHETTO_SITES.length;
+ $('exp-message').textContent=exp.message;
+ $('exp-fight').hidden=!exp.pending;
+ $('exp-sites').replaceChildren(...GHETTO_SITES.map(s=>{
+ const b=document.createElement('button'),name=document.createElement('b'),detail=document.createElement('small'),mark=document.createElement('i');
+ b.className='exp-site';b.dataset.site=s.id;name.textContent=s.name;detail.textContent=s.description;mark.textContent=exp.visited.includes(s.id)?'✓':'›';b.append(name,detail,mark);
+ b.disabled=!!exp.pending||exp.visited.includes(s.id)||profile.hp<=0;b.addEventListener('click',()=>{if(screen==='expedition'){if(update(exploreExpedition(profile,s.id),'exp-error'))$('exp-error').textContent='';}});return b;
+ }));
+}
 function renderShell(){
  refreshLocalActivity();renderActivity();
  $('balance').textContent=profile.credits+' CR';$('profile-hp').textContent=currentHP(profile)+' / '+currentStats(profile).hp+' HP';
  $('rest').hidden=profile.hp!==0;
  $('selected-enemy').textContent='Противник: '+enemyById(selectedEnemy).name;
  if(screen==='arena')$('arena-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'arena')));
+ if(screen==='expedition')renderExpedition();
  if(screen==='bestiary')$('bestiary-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'bestiary')));
  $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  const pr=progressInfo(profile.xp),stats=currentStats(profile);
@@ -753,7 +910,7 @@ function renderShell(){
  if(screen==='profile'){const look=gearVisuals(profile),key=look.armor+'/'+look.weapon;if(key!==previewKey){previewRig.equip(look.armor);previewRig.equipWeapon(look.weapon);previewKey=key;}}
  $('stats').textContent='Победы: '+profile.wins+' · Поражения: '+profile.losses;
  if(screen==='shop'){$('shop-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'shop')));$('gear-shop').replaceChildren(...Object.keys(GEAR).filter(id=>GEAR[id].price>0).map(id=>gearRow(id,'shop')));}
- if(screen==='inventory'){$('inventory-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'inventory')));$('gear-inventory').replaceChildren(...profile.owned.map(id=>gearRow(id,'inventory')));}
+ if(screen==='inventory'){$('inventory-list').replaceChildren(...Object.keys(CATALOG).map(id=>rowItem(id,'inventory')));$('gear-inventory').replaceChildren(...profile.owned.map(id=>gearRow(id,'inventory')));$('cosmetic-inventory').textContent=profile.cosmetics.length?profile.cosmetics.map(id=>COSMETICS[id]).join(' · '):'Пока нет декоративных находок.';}
 }
 const training=createTrainingController({isVisible:()=>screen==='training',getLook:()=>gearVisuals(profile),onStrike:()=>{const r=practice(profile,Date.now());if(r.ok)update(r);return r;}});
 const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profile,s)))throw Error('Local battle settlement rejected');},onFinish:s=>{
@@ -764,12 +921,18 @@ const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profil
  const used=['food','heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
  $('result-items').textContent='Израсходовано предметов: '+used;
  $('result-level').textContent=profile.level>battleStartLevel?'Новый уровень: '+profile.level:'';
+ if(battleSource==='expedition'&&s.winner==='hero'&&profile.expedition)$('result-reward').textContent+=' · '+profile.expedition.message;
+ $('result-return').dataset.nav=battleSource;$('result-return').textContent=battleSource==='expedition'?'Вернуться к вылазке':'Вернуться на арену';
  show('result');
 }});
 for(const b of document.querySelectorAll('[data-nav]'))b.addEventListener('click',()=>{if(b.dataset.nav==='shop')$('shop-message').textContent='';if(b.dataset.nav==='inventory')$('inventory-message').textContent='';show(b.dataset.nav);});
 $('rest').addEventListener('click',()=>update(rest(profile)));
-$('start-battle').addEventListener('click',()=>{if(screen!=='arena')return;const r=beginEncounter(profile,selectedEnemy);if(!update(r,'arena-hint'))return;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);});
-persist();renderShell();
+function enterBattle(enemy,source,message){const r=beginEncounter(profile,enemy);if(!update(r,message))return;battleSource=source;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);}
+$('start-battle').addEventListener('click',()=>{if(screen==='arena')enterBattle(selectedEnemy,'arena','arena-hint');});
+$('exp-start').addEventListener('click',()=>{if(screen==='expedition'&&update(beginExpedition(profile),'exp-error'))$('exp-error').textContent='';});
+$('exp-fight').addEventListener('click',()=>{if(screen==='expedition'&&profile.expedition?.pending)enterBattle(profile.expedition.pending.enemy,'expedition','exp-error');});
+$('exp-leave').addEventListener('click',()=>{if(screen!=='expedition')return;if(profile.expedition&&!update(leaveExpedition(profile),'exp-error'))return;$('exp-error').textContent='';show('hub');});
+persist();renderShell();if(profile.expedition)show('expedition');
 setInterval(()=>{const expired=refreshLocalActivity();if(expired)renderShell();else renderActivity();},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderShell();});
 
