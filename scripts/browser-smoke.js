@@ -36,7 +36,7 @@ try{
  };
  const value=selector=>js("document.querySelector("+JSON.stringify(selector)+").textContent");
  const initialized=()=>js("!!document.querySelector('#xp-label')?.textContent");
- const reload=async label=>{const before=await js('performance.timeOrigin');await call('Page.reload');await until(async()=>await js('performance.timeOrigin')!==before&&await visible('hub')&&await initialized(),label);};
+ const reload=async (label,target='hub')=>{const before=await js('performance.timeOrigin');await call('Page.reload');await until(async()=>await js('performance.timeOrigin')!==before&&await visible(target)&&await initialized(),label);};
  await until(async()=>await visible('hub')&&await initialized(),'hub ready');
  assert.equal(await value('#balance'),'100 CR');
  assert.equal(await js("document.documentElement.scrollWidth <= innerWidth"),true);
@@ -157,5 +157,23 @@ try{
  await js("Math.random=()=>0.1");await swipe('up');
  await until(()=>js("Array.from(document.querySelectorAll('#log li')).some(e=>e.textContent.includes('Герой: 29 урона'))"),'boosted attack');
  assert.deepEqual(errors,[]);
- console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage, open bestiary, backpack, three swipes, energy and training Overdrive — PASS');
+ // Expedition: deterministic test fixture (high level to finish a real fight quickly).
+ await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:100,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},wins:380,losses:0,sequence:380,active:null}))");
+ await reload('expedition fixture');
+ await click('[data-nav=expedition]');assert.equal(await visible('expedition'),true);
+ await click('#exp-start');assert.equal(await value('#energy-label'),'Энергия 95 / 100');
+ await js("Math.random=()=>0.5");await click('[data-site=alley]');assert.equal(await value('#balance'),'112 CR');
+ assert.equal(await js("document.querySelector('[data-site=alley]').disabled"),true);
+ const expShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/expedition.png',import.meta.url),Buffer.from(expShot.data,'base64'));
+ await js("Math.random=()=>0");await click('[data-site=warehouse]');assert.equal(await js("document.querySelector('#exp-fight').hidden"),false);
+ await reload('pending expedition restoration','expedition');
+ assert.equal(await value('#balance'),'112 CR');assert.equal(await js("document.querySelector('#exp-fight').hidden"),false);
+ await click('#exp-fight');assert.equal(await value('#energy-label'),'Энергия 90 / 100');assert.equal(await value('#enemy-name'),'RAIDER');
+ await js("Math.random=()=>0");await swipe('up');await until(()=>visible('result'),'expedition combat result');
+ assert.equal(await value('#result-title'),'Победа');assert.equal(await value('#balance'),'144 CR');
+ await click('#result-return');assert.equal(await visible('expedition'),true);
+ assert.equal(await js("document.querySelector('#exp-fight').hidden"),true);assert.equal(await js("document.querySelector('[data-site=warehouse]').disabled"),true);
+ await click('#exp-leave');assert.equal(await visible('hub'),true);await click('[data-nav=inventory]');assert.ok((await value('#cosmetic-inventory')).includes('Плащ пустошей'));
+ assert.deepEqual(errors,[]);
+ console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage, open bestiary, backpack, three swipes, energy, training Overdrive, expedition, loot and return route — PASS');
 }catch(e){console.error('Chrome startup/runtime diagnostics:',chrome.exitCode,chromeLog);throw e;}finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
