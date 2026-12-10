@@ -23,7 +23,7 @@ jobs:
       - run: node scripts/browser-smoke.js
       - uses: actions/upload-artifact@v4
         with:
-          name: outlaw-0.8
+          name: outlaw-0.8.1
           path: |
             preview/combat-lab.html
             preview/scene.png
