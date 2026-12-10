@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OUTLAW: 2196</title><link rel="stylesheet" href="/apps/web/style.css"></head>
-<body><main><header><small>OUTLAW / 2196</small><span class="version">BESTIARY · 0.8.1</span></header>
+<body><main><header><small>OUTLAW / 2196</small><span class="version">SWIPE COMBAT · 0.8.2</span></header>
 <div id="profile-bar" class="profile-bar"><div><b>Изгой</b><span id="profile-level">Уровень 1</span></div><div><b id="balance">100 CR</b><span id="profile-hp">100 / 100 HP</span></div></div>
 <p id="save-warning" role="status" hidden></p>
 <section data-screen="hub">
@@ -25,12 +25,11 @@
 <article><div class="name"><b>OUTLAW</b><span>Изгой</span></div><meter id="hero-hp" min="0" max="100" value="100"></meter><p id="hero-label"></p></article>
 <article><div class="name"><b id="enemy-name">SENTINEL</b><span id="enemy-level">Ур. 1</span></div><meter id="enemy-hp" min="0" max="100" value="100"></meter><p id="enemy-label"></p></article>
 </div>
-<section id="arena" aria-label="Боевая сцена"></section>
+<div id="battle-stage"><section id="arena" aria-label="Боевая сцена. Проведите пальцем вверх, в сторону или вниз для атаки."></section><div class="swipe-guide" aria-label="Направления свайпов"><span>↑ Верх</span><span>↔ Центр</span><span>↓ Низ</span></div></div>
 <div class="statusline"><p id="status" role="status"></p><span id="round"></span></div>
 <p id="combo">Комбо: —</p>
-<div id="actions"><button data-dir="up"><strong>↑</strong>Верх</button><button data-dir="center"><strong>→</strong>Центр</button><button data-dir="down"><strong>↓</strong>Низ</button></div>
-<div id="consumables" aria-label="Расходники"><button data-item="heal">Лечение</button><button data-item="power">Усиление</button><button data-item="guard">Щит</button></div><p id="effects" class="hint"></p>
-<p class="hint">Свайп по арене или кнопка. Комбо: ↑ ↑ ↓ →</p>
+<div id="backpack-panel" class="panel" hidden><div class="bag-heading"><h2>Рюкзак</h2><button id="backpack-close">‹ К бою</button></div><p class="hint">Открытие рюкзака не расходует ход. Использование предмета занимает ход. Таймер не останавливается.</p><h3>Еда и лечение</h3><div class="bag-items"><button data-item="food">Сухой паёк</button><button data-item="heal">Медгель</button></div><h3>Усилители</h3><div class="bag-items"><button data-item="power">Усиление</button><button data-item="guard">Щит</button></div></div>
+<button id="backpack-open" aria-controls="backpack-panel" aria-expanded="false">Рюкзак · расходники</button><p id="effects" class="hint"></p><p class="hint">Атакуй свайпами по сцене. Комбо: ↑ ↑ ↓ →</p>
 
 <details><summary>Журнал боя</summary><ol id="log" aria-live="polite"></ol></details>
 </section>
