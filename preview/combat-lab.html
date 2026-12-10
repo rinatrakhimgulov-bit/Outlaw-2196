@@ -15,8 +15,10 @@
 .activity-bar{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:0 0 14px;padding:10px 12px;border:1px solid #344650;border-radius:8px;background:#17252e;font-size:12px}.activity-bar meter{grid-column:1/-1}.activity-bar small{color:#a6bbc4}.activity-bar b{color:#e4c487;text-align:right}.training-bonus h2{color:#e4c487;font-size:17px;margin:0}.training-bonus p{font-size:13px}.training-bonus progress{width:100%;accent-color:#e4c487}#training-stage{touch-action:none;user-select:none;overflow:hidden;border:1px solid #506773;border-radius:10px;background:#17242d}#training-stage svg{display:block;width:100%;height:auto}#training-hit{color:#9be0d9;font-weight:700;font-size:13px}
 
 .ghetto-banner{background:linear-gradient(140deg,#34313b,#14232b);border-color:#655765}.ghetto-banner small{color:#d5b475;letter-spacing:1.5px}.ghetto-banner h2{margin:8px 0;font-size:19px}.ghetto-banner p{color:#afc0c8;font-size:13px}.exp-site{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:4px 12px}.exp-site small{grid-column:1;color:#9eb3bd}.exp-site i{grid-column:2;grid-row:1/3;font-style:normal;color:#d5b475}#exp-progress{font-size:13px;color:#a6bbc4}#exp-error{color:#e8a394;font-size:13px}
+
+#arena-block{color:#e8a394;font-size:13px;line-height:1.5}#arena-rest,#arena-training{width:100%;margin-top:8px}#start-battle:disabled{opacity:.55}
 </style></head>
-<body><main><header><small>OUTLAW / 2196</small><span class="version">EXPEDITION FOUNDATION · 1.0</span></header>
+<body><main><header><small>OUTLAW / 2196</small><span class="version">EXPEDITION FOUNDATION · 1.0.1</span></header>
 <div id="profile-bar" class="profile-bar"><div><b>Изгой</b><span id="profile-level">Уровень 1</span></div><div><b id="balance">100 CR</b><span id="profile-hp">100 / 100 HP</span></div></div>
 <div class="activity-bar"><span id="energy-label">Энергия 100 / 100</span><meter id="energy-meter" min="0" max="100" value="100"></meter><small id="energy-next"></small><b id="overdrive-label" hidden></b></div>
 <p id="save-warning" role="status" hidden></p>
@@ -33,7 +35,7 @@
  <button data-nav="chat"><span class="menu-icon">▱</span><span><b>Чат</b><small>Канал убежища</small></span><i>›</i></button>
  </div><button id="rest" hidden>Экстренное восстановление · бесплатно</button>
 </section>
-<section data-screen="arena" hidden><div class="intro"><h1>Арена</h1><p>Транзитная палуба · сектор 01. Все противники доступны.</p></div><div id="arena-list" class="menu-list"></div><div class="panel"><p id="selected-enemy"></p><button id="start-battle" class="primary">Начать бой</button><p id="arena-energy" class="hint"></p><p id="arena-hint" class="hint"></p></div><button class="back" data-nav="hub">‹ В убежище</button></section>
+<section data-screen="arena" hidden><div class="intro"><h1>Арена</h1><p>Транзитная палуба · сектор 01. Все противники доступны.</p></div><div id="arena-list" class="menu-list"></div><div class="panel"><p id="selected-enemy"></p><button id="start-battle" class="primary">Начать бой</button><p id="arena-block" role="status" hidden></p><button id="arena-rest" class="primary" hidden>Восстановить здоровье · бесплатно</button><button id="arena-training" class="back" hidden>Перейти в тренировочный зал</button><p id="arena-energy" class="hint"></p><p id="arena-hint" class="hint"></p></div><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="training" hidden><div class="intro"><h1>Тренировочный зал</h1><p>Бесплатная тренировка · без опыта и валюты</p></div><div class="panel training-bonus"><h2>OVERDRIVE</h2><p>+50% атаки и здоровья · без расхода энергии на 2 часа</p><p id="training-status"></p><progress id="training-progress" max="600000" value="0"></progress><p id="training-credit" class="hint"></p></div><div id="training-stage" aria-label="Тренировочная сцена. Удар свайпом."></div><div class="swipe-guide"><span>↑ Верх</span><span>↔ Центр</span><span>↓ Низ</span></div><p id="training-hit" role="status">Проведи пальцем по сцене</p><p class="hint">Комбо: ↑ ↑ ↓ →. Удары дают шанс бонуса, но не приносят XP или CR.</p><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="expedition" hidden><div class="intro"><h1>Гетто</h1><p>Заброшенный район · сектор 02</p></div><div class="panel ghetto-banner"><small>ВНЕ БЕЗОПАСНОЙ ЗОНЫ</small><h2>Разведывательная вылазка</h2><p>Три участка. Противники, тайники и редкие находки.</p></div><button id="exp-start" class="primary">Начать вылазку</button><div id="exp-active" hidden><p id="exp-progress"></p><div id="exp-sites" class="menu-list"></div><div class="panel"><p id="exp-message" role="status"></p><button id="exp-fight" class="primary" hidden>Вступить в бой</button></div></div><p id="exp-error" role="status"></p><button id="exp-leave" class="back">‹ В убежище</button></section>
 <section data-screen="bestiary" hidden><div class="intro"><h1>Бестиарий</h1><p>Досье сектора 01</p></div><div id="bestiary-list" class="menu-list"></div><button class="back" data-nav="hub">‹ В убежище</button></section>
@@ -701,10 +703,16 @@ function beginExpedition(p,now=Date.now()){
 }
 function exploreExpedition(p,id,rng=Math.random){return investigateSite(p,id,rng);}
 function leaveExpedition(p){return p.active||!p.expedition?reject(p,'Сейчас нельзя вернуться.'):accept({...p,expedition:null});}
+function encounterBlockReason(p,enemyId='sentinel',now=Date.now()){
+ if(p.active)return 'Сначала завершите текущий бой.';
+ if(p.hp<=0)return 'Здоровье 0 HP. Восстановите здоровье перед боем.';
+ if(p.expedition&&p.expedition.pending?.enemy!==enemyId)return 'Завершите текущую вылазку.';
+ if(!enemyUnlocked(p,enemyId))return 'Неизвестный противник.';
+ const a=refreshActivity(p.activity,now);if(!bonusActive(a,now)&&a.energy<ENERGY_COST)return 'Недостаточно энергии: '+a.energy+' / '+ENERGY_COST+'.';
+ return '';
+}
 function beginEncounter(p,enemyId='sentinel',now=Date.now()){
- if(p.active||p.hp<=0)return reject(p,'Бой недоступен. Восстановите здоровье в городе.');
- if(p.expedition&&p.expedition.pending?.enemy!==enemyId)return reject(p,'Завершите текущую вылазку.');
- if(!enemyUnlocked(p,enemyId))return reject(p,'Неизвестный противник.');
+ const reason=encounterBlockReason(p,enemyId,now);if(reason)return reject(p,reason);
  const charge=consumeEnergy(p.activity,now);if(!charge.ok)return reject(p,'Недостаточно энергии.');
  const sequence=p.sequence+1;return accept({...p,activity:charge.activity,activeBoost:charge.boost,sequence,active:'local-'+sequence,activeEnemy:enemyId});
 }
@@ -866,7 +874,14 @@ function renderActivity(){
  $('overdrive-label').hidden=!active&&!(profile.active&&profile.activeBoost);
  $('overdrive-label').textContent=active?'OVERDRIVE '+formatActivityTime(a.bonusUntil-clock):'OVERDRIVE · до конца боя';
  $('arena-energy').textContent=active?'Стоимость боя: 0 энергии (Overdrive)':'Стоимость боя: '+ENERGY_COST+' энергии';
- $('start-battle').disabled=profile.hp<=0||!!profile.active||!enemyUnlocked(profile,selectedEnemy)||(!active&&a.energy<ENERGY_COST);
+ const reason=encounterBlockReason(profile,selectedEnemy,now);
+ $('start-battle').disabled=!!reason;
+ $('start-battle').textContent=profile.hp<=0?'Нет здоровья':(!active&&a.energy<ENERGY_COST?'Недостаточно энергии':'Начать бой');
+ $('arena-block').hidden=!reason;
+ $('arena-block').textContent=reason+(!active&&a.energy<ENERGY_COST&&profile.hp>0?' До следующего боя: '+formatActivityTime(a.energyAt+(ENERGY_COST-a.energy)*ENERGY_INTERVAL-clock):'');
+ $('arena-rest').hidden=profile.hp!==0||!!profile.active;
+ $('arena-training').hidden=active||a.energy>=ENERGY_COST||!!profile.active;
+ $('arena-hint').textContent='Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  $('training-status').textContent=active?'Активен: '+formatActivityTime(a.bonusUntil-clock):available?'Бонус доступен · тренируйся':'Следующий бонус через '+formatActivityTime(a.lastGrant+OVERDRIVE_COOLDOWN-clock);
  $('exp-start').disabled=profile.hp<=0||!!profile.active||!!profile.expedition||(!active&&a.energy<ENERGY_COST);
  $('exp-start').textContent='Начать вылазку · '+(active?0:ENERGY_COST)+' энергии';
@@ -898,7 +913,6 @@ function renderShell(){
  if(screen==='arena')$('arena-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'arena')));
  if(screen==='expedition')renderExpedition();
  if(screen==='bestiary')$('bestiary-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'bestiary')));
- $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  const pr=progressInfo(profile.xp),stats=currentStats(profile);
  $('profile-level').textContent='Уровень '+profile.level;
  $('hero-level').textContent=profile.name+' · уровень '+profile.level;
@@ -927,6 +941,8 @@ const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profil
 }});
 for(const b of document.querySelectorAll('[data-nav]'))b.addEventListener('click',()=>{if(b.dataset.nav==='shop')$('shop-message').textContent='';if(b.dataset.nav==='inventory')$('inventory-message').textContent='';show(b.dataset.nav);});
 $('rest').addEventListener('click',()=>update(rest(profile)));
+$('arena-rest').addEventListener('click',()=>{if(screen==='arena')update(rest(profile),'arena-block');});
+$('arena-training').addEventListener('click',()=>{if(screen==='arena'){show('hub');show('training');}});
 function enterBattle(enemy,source,message){const r=beginEncounter(profile,enemy);if(!update(r,message))return;battleSource=source;battleStartItems={...profile.items};battleStartLevel=profile.level;show('battle');battle.start(profile);}
 $('start-battle').addEventListener('click',()=>{if(screen==='arena')enterBattle(selectedEnemy,'arena','arena-hint');});
 $('exp-start').addEventListener('click',()=>{if(screen==='expedition'&&update(beginExpedition(profile),'exp-error'))$('exp-error').textContent='';});
