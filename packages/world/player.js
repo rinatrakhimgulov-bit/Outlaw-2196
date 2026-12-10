@@ -48,7 +48,7 @@ export function eat(p){
 export function rest(p){return p.active||p.hp!==0?reject(p,'Экстренное восстановление доступно только после поражения.'):accept({...p,hp:p.maxHp});}
 export function beginEncounter(p,enemyId='sentinel'){
  if(p.active||p.hp<=0)return reject(p,'Бой недоступен. Восстановите здоровье в городе.');
- if(!enemyUnlocked(p,enemyId))return reject(p,'Противник ещё не открыт.');
+ if(!enemyUnlocked(p,enemyId))return reject(p,'Неизвестный противник.');
  const sequence=p.sequence+1;return accept({...p,sequence,active:'local-'+sequence,activeEnemy:enemyId});
 }
 export function fighterFromProfile(p){
