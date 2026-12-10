@@ -18,5 +18,5 @@ export function createScene(host){
  raf=requestAnimationFrame(frame);
  }
  raf=requestAnimationFrame(frame);
- return {play(event){playing={event,start:performance.now()};},reset(){playing=null;fallen=null;fx.hide();},equip(side,skin){rigs[side].equip(skin);},dispose(){disposed=true;cancelAnimationFrame(raf);scene.remove();},duration:DURATION};
+ return {play(event){playing={event,start:performance.now()};},reset(){playing=null;fallen=null;fx.hide();},equip(side,skin,weapon='basic'){rigs[side].equip(skin);rigs[side].equipWeapon(weapon);},dispose(){disposed=true;cancelAnimationFrame(raf);scene.remove();},duration:DURATION};
 }
