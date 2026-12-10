@@ -20,3 +20,10 @@ jobs:
       - run: npm run build:preview
       - run: git diff --exit-code -- preview/combat-lab.html
       - run: node scripts/browser-smoke.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combat-lab-0.5
+          path: |
+            preview/combat-lab.html
+            preview/scene.png
+          if-no-files-found: error
