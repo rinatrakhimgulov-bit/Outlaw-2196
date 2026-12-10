@@ -9,10 +9,11 @@ let binary;
 for(const p of [process.env.CHROME_BIN,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/usr/bin/chromium-browser'].filter(Boolean)){try{await access(p);binary=p;break;}catch{}}
 if(!binary)throw Error('Chrome/Chromium not installed; set CHROME_BIN');
 const profile=await mkdtemp(join(tmpdir(),'outlaw-chrome-'));
-const chrome=spawn(binary,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+const chrome=spawn(binary,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let chromeLog='';chrome.stderr.on('data',b=>{chromeLog=(chromeLog+b.toString()).slice(-4000);});chrome.on('error',e=>{chromeLog+=String(e);});
 let socket;
 try{
- const port=await until(async()=>Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]),'debug port');
+ const port=await until(async()=>Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]),'debug port',45000);
  const page=await until(async()=>{const a=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();return a.find(x=>x.type==='page');},'page');
  socket=new WebSocket(page.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
@@ -47,4 +48,4 @@ try{
  assert.equal(await js("document.querySelector('[data-item=power]').textContent.endsWith('0')"),true);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke: offline SVG, 390px touch viewport, armor swap, attack, enemy response, swipe, reset, no runtime exceptions — PASS');
-}finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
+}catch(e){console.error('Chrome startup/runtime diagnostics:',chrome.exitCode,chromeLog);throw e;}finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
