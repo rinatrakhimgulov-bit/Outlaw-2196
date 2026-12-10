@@ -2,7 +2,7 @@ import {CATALOG} from '../economy/catalog.js';
 import {GEAR,equippedStats} from '../economy/gear.js';
 import {WIN_XP,levelForXP,baseStats} from '../core/progression.js';
 import {BESTIARY,emptyKills,enemyById,enemyUnlocked} from './bestiary.js';
-import {newActivity,validActivity,refreshActivity,consumeEnergy,trainingStrike,bonusActive,scaledHP,baseHP,OVERDRIVE_FACTOR} from './activity.js';
+import {newActivity,validActivity,refreshActivity,consumeEnergy,trainingStrike,bonusActive,scaledHP,baseHP,OVERDRIVE_FACTOR,ENERGY_COST} from './activity.js';
 import {expeditionDefaults,validExpeditionFields,newExpedition,investigateSite,finishExpeditionFight} from './expedition.js';
 // Keep the storage key so the 0.6 profile can be migrated in place.
 export const PROFILE_KEY='outlaw.profile.v1';
@@ -55,10 +55,16 @@ export function beginExpedition(p,now=Date.now()){
 }
 export function exploreExpedition(p,id,rng=Math.random){return investigateSite(p,id,rng);}
 export function leaveExpedition(p){return p.active||!p.expedition?reject(p,'Сейчас нельзя вернуться.'):accept({...p,expedition:null});}
+export function encounterBlockReason(p,enemyId='sentinel',now=Date.now()){
+ if(p.active)return 'Сначала завершите текущий бой.';
+ if(p.hp<=0)return 'Здоровье 0 HP. Восстановите здоровье перед боем.';
+ if(p.expedition&&p.expedition.pending?.enemy!==enemyId)return 'Завершите текущую вылазку.';
+ if(!enemyUnlocked(p,enemyId))return 'Неизвестный противник.';
+ const a=refreshActivity(p.activity,now);if(!bonusActive(a,now)&&a.energy<ENERGY_COST)return 'Недостаточно энергии: '+a.energy+' / '+ENERGY_COST+'.';
+ return '';
+}
 export function beginEncounter(p,enemyId='sentinel',now=Date.now()){
- if(p.active||p.hp<=0)return reject(p,'Бой недоступен. Восстановите здоровье в городе.');
- if(p.expedition&&p.expedition.pending?.enemy!==enemyId)return reject(p,'Завершите текущую вылазку.');
- if(!enemyUnlocked(p,enemyId))return reject(p,'Неизвестный противник.');
+ const reason=encounterBlockReason(p,enemyId,now);if(reason)return reject(p,reason);
  const charge=consumeEnergy(p.activity,now);if(!charge.ok)return reject(p,'Недостаточно энергии.');
  const sequence=p.sequence+1;return accept({...p,activity:charge.activity,activeBoost:charge.boost,sequence,active:'local-'+sequence,activeEnemy:enemyId});
 }
