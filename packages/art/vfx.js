@@ -9,11 +9,11 @@ export function createVfx(scene){
  function draw(event,m){
   hide();if(!m.contact||m.flash<=0)return;
   const opacity=m.flash;
-  if(['heal','power','guard'].includes(event.kind)){
-   const color=event.kind==='heal'?'#86e5a5':event.kind==='power'?'#f4d28a':'#82b9ff';
+  if(['food','heal','power','guard'].includes(event.kind)){
+   const color=(event.kind==='heal'||event.kind==='food')?'#86e5a5':event.kind==='power'?'#f4d28a':'#82b9ff';
    ring.setAttribute('cx',m.actor.x);ring.setAttribute('cy',182);ring.setAttribute('stroke',color);ring.setAttribute('opacity',opacity*.85);
    label.setAttribute('x',m.actor.x);label.setAttribute('y',85-15*(1-opacity));label.setAttribute('fill',color);label.setAttribute('opacity',opacity);
-   label.textContent=event.kind==='heal'?'+'+event.healing:event.kind==='power'?'УСИЛЕНИЕ':'ЩИТ';return;
+   label.textContent=(event.kind==='heal'||event.kind==='food')?'+'+event.healing:event.kind==='power'?'УСИЛЕНИЕ':'ЩИТ';return;
   }
   if(event.kind!=='attack')return;
   const y={up:132,center:174,down:224}[event.direction]??174;
