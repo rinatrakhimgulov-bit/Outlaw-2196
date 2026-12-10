@@ -96,17 +96,17 @@ try{
  await js("Math.random=()=>0.1");await click('[data-dir=up]');
  await until(()=>js("Array.from(document.querySelectorAll('#log li')).some(e=>e.textContent.includes('Герой: 32 урона'))"),'equipped hit');
  assert.deepEqual(errors,[]);
- // Seed a legacy fixture with three prior wins, to test the next encounter.
- await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:150,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},wins:3,losses:0,sequence:3,active:null}))");
+ // Fresh hero: strongest opponent can be selected immediately.
+ await js("localStorage.setItem('outlaw.profile.v1',JSON.stringify({version:1,name:'Изгой',level:1,credits:100,hp:100,maxHp:100,items:{food:0,heal:0,power:0,guard:0},wins:0,losses:0,sequence:0,active:null}))");
  await call('Page.reload');await until(()=>visible('hub'),'bestiary migration');
  await click('[data-nav=bestiary]');assert.equal(await js("document.querySelectorAll('#bestiary-list .foe-row').length"),5);
- assert.equal(await js("document.querySelectorAll('#bestiary-list .locked').length"),3);
+ assert.equal(await js("document.querySelectorAll('#bestiary-list .locked').length"),0);
  const bestiaryShot=await call('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../preview/bestiary.png',import.meta.url),Buffer.from(bestiaryShot.data,'base64'));
  await click('[data-screen=bestiary] [data-nav=hub]');await click('[data-nav=arena]');
- assert.equal(await js("document.querySelector('[data-enemy=bulwark]').disabled"),true);
- await click('[data-enemy=raider]');await click('#start-battle');
- assert.equal(await value('#enemy-name'),'RAIDER');assert.equal(await value('#enemy-label'),'115 / 115 HP');
- assert.equal(await js("!!document.querySelector('#arena [fill=\\\"#5b7972\\\"]')"),true);
+ assert.equal(await js("document.querySelector('[data-enemy=bulwark]').disabled"),false);
+ await click('[data-enemy=warden]');await click('#start-battle');
+ assert.equal(await value('#enemy-name'),'WARDEN');assert.equal(await value('#enemy-label'),'300 / 300 HP');
+ assert.equal(await js("!!document.querySelector('#arena [fill=\\\"#5d647e\\\"]')"),true);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke: hub, shop, inventory, offline chat, combat, swipe, consumable deduction, result, arena return, reload persistence, v1 migration, gear purchase, equip, rendered weapon and core damage — PASS');
 }catch(e){console.error('Chrome startup/runtime diagnostics:',chrome.exitCode,chromeLog);throw e;}finally{socket?.close();chrome.kill();await sleep(300);await rm(profile,{recursive:true,force:true,maxRetries:3});}
