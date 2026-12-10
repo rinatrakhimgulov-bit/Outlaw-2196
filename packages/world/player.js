@@ -52,7 +52,7 @@ export function beginEncounter(p,enemyId='sentinel'){
  const sequence=p.sequence+1;return accept({...p,sequence,active:'local-'+sequence,activeEnemy:enemyId});
 }
 export function fighterFromProfile(p){
- return {id:'outlaw',...equippedStats(p),items:{heal:p.items.heal,power:p.items.power,guard:p.items.guard}};
+ return {id:'outlaw',...equippedStats(p),items:{food:p.items.food,heal:p.items.heal,power:p.items.power,guard:p.items.guard}};
 }
 export function syncEncounter(p,s){
  if(!p.active||p.active!==s.id)return reject(p,'Бой уже закрыт.');
@@ -60,7 +60,7 @@ export function syncEncounter(p,s){
  if(!encounter||s.fighters.enemy.id!==encounter.id)return reject(p,'Противник не соответствует выбранному бою.');
  const f=s.fighters.hero,items={...p.items};
  if(!Number.isSafeInteger(f.hp)||f.hp<0||f.hp>p.maxHp)return reject(p,'Некорректное здоровье.');
- for(const k of ['heal','power','guard']){if(!Number.isSafeInteger(f.items[k])||f.items[k]<0||f.items[k]>items[k])return reject(p,'Некорректный расход предметов.');items[k]=f.items[k];}
+ for(const k of ['food','heal','power','guard']){if(!Number.isSafeInteger(f.items[k])||f.items[k]<0||f.items[k]>items[k])return reject(p,'Некорректный расход предметов.');items[k]=f.items[k];}
  const result={...p,hp:f.hp,items};
  if(s.winner==='hero'){
  const xp=p.xp+encounter.reward.xp,level=levelForXP(xp),maxHp=baseStats(level).hp;
