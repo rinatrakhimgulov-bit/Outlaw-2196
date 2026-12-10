@@ -43,7 +43,7 @@ function renderShell(){
  $('selected-enemy').textContent='Противник: '+enemyById(selectedEnemy).name;
  if(screen==='arena')$('arena-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'arena')));
  if(screen==='bestiary')$('bestiary-list').replaceChildren(...BESTIARY.map(e=>foeRow(e,'bestiary')));
- $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
+ $('arena-hint').textContent=profile.hp<=0?'Вернитесь в убежище для восстановления.':'Паёк: '+profile.items.food+' · Медгель: '+profile.items.heal+' · Усилители: '+profile.items.power+' · Щиты: '+profile.items.guard;
  const pr=progressInfo(profile.xp),stats=equippedStats(profile);
  $('profile-level').textContent='Уровень '+profile.level;
  $('hero-level').textContent=profile.name+' · уровень '+profile.level;
@@ -62,7 +62,7 @@ const battle=createBattleController({onState:s=>{if(!update(syncEncounter(profil
  const foe=enemyById(s.fighters.enemy.id);
  $('result-detail').textContent=foe.name+' · здоровье '+profile.hp+' / '+profile.maxHp;
  $('result-reward').textContent=s.winner==='hero'?'Награда: +'+foe.reward.credits+' CR · +'+foe.reward.xp+' XP':'Награда: 0 CR · 0 XP';
- const used=['heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
+ const used=['food','heal','power','guard'].map(k=>battleStartItems[k]-profile.items[k]).reduce((a,b)=>a+b,0);
  $('result-items').textContent='Израсходовано предметов: '+used;
  $('result-level').textContent=profile.level>battleStartLevel?'Новый уровень: '+profile.level:'';
  show('result');
