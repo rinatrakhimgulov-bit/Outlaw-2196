@@ -2,6 +2,8 @@
 
 Дата: 10 декабря 2026. Статус: архитектурная концепция, код не реализован. Пользователь утвердил принцип модульности с первого дня. Названия подсистем и конкретный стек — рабочие предложения, не окончательные решения. Разработка отложена до завершения Crypto Analyst.
 
+**Обновление Foundation 0.1.0:** разработка начата. Первые модули расположены в `packages/contracts`, `packages/core`, `packages/world`, `packages/art`, клиент в `apps/web`, проверки в `tests`. Реализованное состояние см. в `docs/PROJECT_STATE.md`. Остальные подсистемы ниже — план, не готовый код.
+
 ## 1. Источники требований
 
 README.md — актуальная продуктовая концепция, особенно разделы 11–17 (донат, чат, модераторы, события, рынок, браузер/Telegram, Overdrive, пошаговый бой и три свайпа).
@@ -64,3 +66,6 @@ docs/ART_LAB_RESEARCH.md — предварительное исследован
 5. Чат и модерация; публичный запуск только после проверки. Донат и события, затем PvP, рынок и дальнейшие социальные функции по отдельным этапам.
 
 Приёмка каждого модуля: спецификация, юнит-тесты, проверка интеграции, воспроизводимые симуляции, проверка на смартфоне при наличии UI, документирование изменений. Не переходить к расширению при нарушенном фундаменте. Не путать готовность архитектурной концепции с готовностью кода.
+
+## Two-world boundary and expeditions (design notes, 2026-12-10)
+User requires two sides with separate battle participation, cross-side chat allowed. SERVER must authorize realm membership on combat operations; SOCIAL may expose chat rooms from either realm. Keep player/realm identifiers separate from faction lore and physical server topology. Separate logical worlds can share backend infrastructure initially, pending approval. WORLD should support expeditions with encounter/reward/loot events and return destination, reuse CORE and ART without making expedition navigation part of combat. Decorative drops are cosmetic. Neither online realms nor expeditions implemented yet. Combat UI is swipe-only, backpack is a subview of the active encounter, not a world navigation route.

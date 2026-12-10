@@ -1,0 +1,36 @@
+name: Foundation checks
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  combat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run simulate
+      - run: npm run balance
+      - run: npm run balance:items
+      - run: npm run balance:bestiary
+      - run: npm run build:preview
+      - run: git diff --exit-code -- preview/combat-lab.html
+      - run: node scripts/browser-smoke.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outlaw-1.0.1
+          path: |
+            preview/combat-lab.html
+            preview/scene.png
+            preview/hub.png
+            preview/profile.png
+            preview/bestiary.png
+            preview/backpack.png
+            preview/training.png
+            preview/expedition.png
+          if-no-files-found: error

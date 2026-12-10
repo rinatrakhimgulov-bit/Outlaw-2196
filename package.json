@@ -1,0 +1,19 @@
+{
+  "name": "outlaw-2196",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "simulate": "node tests/simulate.js",
+    "start": "node apps/web/serve.js",
+    "build:preview": "node scripts/build-preview.js",
+    "balance": "node tests/balance-run.js",
+    "balance:items": "node tests/item-study-run.js",
+    "balance:bestiary": "node tests/bestiary-study-run.js",
+    "balance:campaign": "node tests/campaign-study-run.js"
+  }
+}
