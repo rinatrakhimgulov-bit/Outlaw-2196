@@ -7,6 +7,7 @@ const circle=(p,cx,cy,r,fill)=>svg('circle',{cx,cy,r,fill},p);
 export const SKINS=Object.freeze({
  outlaw:{shell:'#526778',dark:'#253746',edge:'#8da4ad',light:'#6fe9e2',visor:'#13232c',blade:'#8eeae5'},
  sentinel:{shell:'#756a67',dark:'#37383d',edge:'#9a8b7b',light:'#ff735e',visor:'#291a20',blade:'#ff9275'},
+ aegis:{shell:'#48577e',dark:'#1f293f',edge:'#a0b6d2',light:'#a8a0ff',visor:'#172039',blade:'#c3b8ff'},
  heavy:{shell:'#9a8c68',dark:'#30393e',edge:'#d0c49d',light:'#92f2e8',visor:'#14252d',blade:'#f2e6a3'}
 });
 export function createRig(parent,kind='outlaw'){
@@ -46,7 +47,7 @@ export function createRig(parent,kind='outlaw'){
  path(armor,'M-22 -35 L-7 -26 -9 -12 -20 -17Z',s.edge);path(armor,'M22 -35 L7 -26 9 -12 20 -17Z',s.edge);
  path(armor,'M-16 -57 L0 -49 16 -57 12 -52 0 -43 -12 -52Z',s.dark);
  rect(armor,-3,-40,6,12,s.light,1);rect(armor,-4,-11,8,7,s.dark);
- if(skinName==='heavy'){path(armor,'M-37 -65 L-22 -77 -10 -54 -29 -41 -41 -49Z',s.shell);path(armor,'M23 -77 L40 -64 42 -45 25 -40 12 -55Z',s.shell);}
+ if(skinName==='heavy'||skinName==='aegis'){path(armor,'M-37 -65 L-22 -77 -10 -54 -29 -41 -41 -49Z',s.shell);path(armor,'M23 -77 L40 -64 42 -45 25 -40 12 -55Z',s.shell);}
  if(kind==='sentinel'){path(armor,'M-43 -59 L-25 -70 -15 -47 -32 -37Z',s.shell);path(armor,'M23 -67 L43 -57 37 -35 19 -44Z',s.shell);circle(armor,0,-39,11,s.dark);circle(armor,0,-39,8,s.edge);circle(armor,0,-39,5,s.light);rect(armor,-33,-56,8,4,s.light);rect(armor,27,-56,8,4,s.light);}
  else {path(armor,'M-24 -62 L-35 -49 -29 -35 -16 -47Z',s.edge);path(armor,'M19 -64 L34 -54 30 -39 16 -49Z',s.shell);}
  path(slots.head,kind==='sentinel'?'M-17 -23 L12 -25 23 -12 18 7 0 15 -18 6 -23 -11Z':'M-16 -23 L12 -23 20 -13 18 6 7 15 -9 13 -19 0 -21 -12Z',s.shell);
@@ -69,7 +70,17 @@ export function createRig(parent,kind='outlaw'){
  }
  rect(slots.weapon,-14,-13,28,5,s.edge);
  }
+ function equipWeapon(visual){
+ if(kind==='sentinel'||visual==='basic')return;
+ if(!['pulse','arc'].includes(visual))throw Error('Unknown weapon visual');
+ slots.weapon.replaceChildren();
+ const arc=visual==='arc',color=arc?'#c3b8ff':'#f3d37c';
+ path(slots.weapon,'M-9 -12 L9 -12 9 14 -9 14Z','#293845');
+ path(slots.weapon,arc?'M-12 -14 L-16 -96 3 -124 17 -98 11 -14Z':'M-9 -14 L-11 -89 2 -114 13 -89 9 -14Z','#9eb1ba');
+ path(slots.weapon,arc?'M-5 -19 L-7 -94 3 -117 9 -94 5 -19Z':'M-4 -19 L-4 -88 2 -107 7 -88 4 -19Z',color,'#e4f6f7',1);
+ rect(slots.weapon,-17,-13,34,6,color);
+ }
  equip(kind);
  function pose(p){root.setAttribute('transform','translate('+p.x+' '+p.y+')');facing.setAttribute('transform','scale('+p.facing+' 1)');for(const [name,j] of Object.entries(joints))j.g.setAttribute('transform','translate('+j.x+' '+j.y+') rotate('+(p[name]??0)+')');body.setAttribute('transform','rotate('+(p.lean??0)+' 0 -87)');}
- return {root,pose,equip,joints,slots};
+ return {root,pose,equip,equipWeapon,joints,slots};
 }
