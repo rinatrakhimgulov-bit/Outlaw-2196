@@ -1,5 +1,5 @@
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
-const order=['packages/contracts/index.js','packages/core/character.js','packages/core/combo.js','packages/core/combat.js','packages/core/enemy-ai.js','packages/world/combat-lab.js','packages/art/input.js','packages/art/rig.js','packages/art/motion.js','packages/art/scene.js'];
+const order=['packages/contracts/index.js','packages/core/effects.js','packages/core/character.js','packages/core/combo.js','packages/core/combat.js','packages/core/enemy-ai.js','packages/world/combat-lab.js','packages/art/input.js','packages/art/rig.js','packages/art/motion.js','packages/art/scene.js'];
 const strip=s=>s.replace(/^import .*?;\s*$/gm,'').replace(/^export /gm,'');
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 const base=(await Promise.all(order.map(read))).map(strip).join('\n');
