@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OUTLAW: 2196</title><link rel="stylesheet" href="/apps/web/style.css"></head>
-<body><main><header><small>OUTLAW / 2196</small><span class="version">CHARACTER · 0.7</span></header>
+<body><main><header><small>OUTLAW / 2196</small><span class="version">BESTIARY · 0.8</span></header>
 <div id="profile-bar" class="profile-bar"><div><b>Изгой</b><span id="profile-level">Уровень 1</span></div><div><b id="balance">100 CR</b><span id="profile-hp">100 / 100 HP</span></div></div>
 <p id="save-warning" role="status" hidden></p>
 <section data-screen="hub">
@@ -10,10 +10,12 @@
  <button data-nav="shop"><span class="menu-icon">▣</span><span><b>Магазин</b><small>Продукты и боевые расходники</small></span><i>›</i></button>
  <button data-nav="inventory"><span class="menu-icon">▤</span><span><b>Инвентарь</b><small>Предметы и запасы</small></span><i>›</i></button>
  <button data-nav="profile"><span class="menu-icon">◇</span><span><b>Персонаж</b><small>Характеристики и экипировка</small></span><i>›</i></button>
+ <button data-nav="bestiary"><span class="menu-icon">▥</span><span><b>Бестиарий</b><small>Досье противников и победы</small></span><i>›</i></button>
  <button data-nav="chat"><span class="menu-icon">▱</span><span><b>Чат</b><small>Канал убежища</small></span><i>›</i></button>
  </div><button id="rest" hidden>Экстренное восстановление · бесплатно</button>
 </section>
-<section data-screen="arena" hidden><div class="intro"><h1>Арена</h1><p>Транзитная палуба · сектор 01</p></div><div class="panel"><div class="enemy-card"><span class="menu-icon enemy-icon">⬡</span><div><h2>Sentinel</h2><p>Боевой робот · уровень 1</p><p>Награда за победу: 20 CR · 25 XP</p></div></div><button id="start-battle" class="primary">Начать бой</button><p id="arena-hint" class="hint"></p></div><button class="back" data-nav="hub">‹ В убежище</button></section>
+<section data-screen="arena" hidden><div class="intro"><h1>Арена</h1><p>Транзитная палуба · сектор 01</p></div><div id="arena-list" class="menu-list"></div><div class="panel"><p id="selected-enemy"></p><button id="start-battle" class="primary">Начать бой</button><p id="arena-hint" class="hint"></p></div><button class="back" data-nav="hub">‹ В убежище</button></section>
+<section data-screen="bestiary" hidden><div class="intro"><h1>Бестиарий</h1><p>Досье сектора 01</p></div><div id="bestiary-list" class="menu-list"></div><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="shop" hidden><div class="intro"><h1>Магазин</h1><p>Торговый терминал · кредиты CR</p></div><h2 class="section-title">Расходники</h2><div id="shop-list" class="menu-list"></div><h2 class="section-title">Экипировка</h2><div id="gear-shop" class="menu-list"></div><p id="shop-message" role="status"></p><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="inventory" hidden><div class="intro"><h1>Инвентарь</h1><p>Снаряжение и расходники</p></div><h2 class="section-title">Расходники</h2><div id="inventory-list" class="menu-list"></div><h2 class="section-title">Снаряжение</h2><div id="gear-inventory" class="menu-list"></div><p id="inventory-message" role="status"></p><button class="back" data-nav="hub">‹ В убежище</button></section>
 <section data-screen="profile" hidden><div class="intro"><h1>Персонаж</h1><p id="hero-level">Изгой · уровень 1</p></div><div class="panel"><div id="hero-preview" aria-label="Внешность персонажа"></div><p id="xp-label"></p><progress id="xp-bar" value="0" max="50"></progress><p id="weapon-label"></p><p id="armor-label"></p><p id="combat-stats"></p><p id="stats"></p></div><button class="back" data-nav="hub">‹ В убежище</button></section>
@@ -21,7 +23,7 @@
 <section data-screen="battle" hidden><section class="intro"><h1>Сражение</h1><p>Транзитная палуба · сектор 01</p></section>
 <div class="fighters">
 <article><div class="name"><b>OUTLAW</b><span>Изгой</span></div><meter id="hero-hp" min="0" max="100" value="100"></meter><p id="hero-label"></p></article>
-<article><div class="name"><b>SENTINEL</b><span>Страж</span></div><meter id="enemy-hp" min="0" max="100" value="100"></meter><p id="enemy-label"></p></article>
+<article><div class="name"><b id="enemy-name">SENTINEL</b><span id="enemy-level">Ур. 1</span></div><meter id="enemy-hp" min="0" max="100" value="100"></meter><p id="enemy-label"></p></article>
 </div>
 <section id="arena" aria-label="Боевая сцена"></section>
 <div class="statusline"><p id="status" role="status"></p><span id="round"></span></div>
@@ -32,6 +34,6 @@
 
 <details><summary>Журнал боя</summary><ol id="log" aria-live="polite"></ol></details>
 </section>
-<section data-screen="result" hidden><div class="intro"><h1 id="result-title"></h1><p id="result-detail"></p></div><div class="panel"><p id="result-reward"></p><p id="result-items"></p><p id="result-level"></p></div><button class="primary" data-nav="arena">Вернуться на арену</button></section>
+<section data-screen="result" hidden><div class="intro"><h1 id="result-title"></h1><p id="result-detail"></p></div><div class="panel"><p id="result-reward"></p><p id="result-items"></p><p id="result-level"></p><p id="result-unlock"></p></div><button class="primary" data-nav="arena">Вернуться на арену</button></section>
 <footer>Локальный прототип · экономика и правила восстановления предварительные</footer>
 </main><script type="module" src="/apps/web/main.js"></script></body></html>
