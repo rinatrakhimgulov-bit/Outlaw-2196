@@ -1,12 +1,12 @@
 import {VERSION,DIRECTIONS,SIDES,other} from '../contracts/index.js';
 import {fighter,damage} from './character.js';
 import {advanceCombo} from './combo.js';
-import {canUse,useEffect,attackFactor} from './effects.js';
-export function startBattle({id,hero,enemy,now,turnMs=30000,patterns=[],enemyPolicy='random'}) {
+import {canUse,useEffect,attackFactor,effectRules} from './effects.js';
+export function startBattle({id,hero,enemy,now,turnMs=30000,patterns=[],enemyPolicy='random',rules={}}) {
   if(typeof id!=='string'||!id||!Number.isSafeInteger(now)||!Number.isSafeInteger(turnMs)||turnMs<=0) throw new TypeError('Invalid battle');
   if(!patterns.every(p=>typeof p.id==='string'&&Array.isArray(p.sequence)&&p.sequence.length>=2&&p.sequence.every(d=>DIRECTIONS.includes(d))&&Number.isFinite(p.multiplier)&&p.multiplier>=1)) throw new TypeError('Invalid combo');
   if(!['random','tactical'].includes(enemyPolicy))throw new TypeError('Invalid policy');
-  return {version:VERSION,id,enemyPolicy,turn:1,actor:'hero',lastAt:now,deadline:now+turnMs,turnMs,patterns:structuredClone(patterns),fighters:{hero:fighter(hero),enemy:fighter(enemy)},winner:null};
+  return {version:VERSION,id,enemyPolicy,effectRules:effectRules(rules),turn:1,actor:'hero',lastAt:now,deadline:now+turnMs,turnMs,patterns:structuredClone(patterns),fighters:{hero:fighter(hero),enemy:fighter(enemy)},winner:null};
 }
 export function applyAction(state,action,now,rng=Math.random) {
   const reject=reason=>({ok:false,reason,state,events:[]});
@@ -22,7 +22,7 @@ export function applyAction(state,action,now,rng=Math.random) {
   if(action.kind==='attack'){
     const roll=rng();
     if(!Number.isFinite(roll)||roll<0||roll>=1) return reject('invalid_rng');
-    const factor=attackFactor(a,d);
+    const factor=attackFactor(a,d,next.effectRules);
     event.direction=action.direction;
     event.hit=roll<a.hitChance;
     if(event.hit){
@@ -33,8 +33,8 @@ export function applyAction(state,action,now,rng=Math.random) {
       d.hp-=event.damage;
     } else a.combo=[];
   } else if(action.kind==='timeout') a.combo=[];
-  else {event.healing=useEffect(a,action.kind);a.combo=[];}
-  event.effects={hero:{power:next.fighters.hero.power,guard:next.fighters.hero.guard},enemy:{power:next.fighters.enemy.power,guard:next.fighters.enemy.guard}};
+  else {event.healing=useEffect(a,action.kind,next.effectRules);a.combo=[];}
+  event.effects={hero:{power:next.fighters.hero.power,guard:next.fighters.hero.guard,guardLeft:next.fighters.hero.guardLeft},enemy:{power:next.fighters.enemy.power,guard:next.fighters.enemy.guard,guardLeft:next.fighters.enemy.guardLeft}};
   next.lastAt=now;
   if(d.hp===0) next.winner=actor;
   else {next.turn++;next.actor=target;next.deadline=now+next.turnMs;}
