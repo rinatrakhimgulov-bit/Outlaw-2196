@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {startBattle,applyAction} from '../packages/core/index.js';
+import {command} from '../packages/contracts/index.js';
+import {labHero,labEnemy,labRules,patterns} from '../packages/world/combat-lab.js';
+const fresh=rules=>startBattle({id:'rules',hero:labHero,enemy:labEnemy,now:0,patterns,rules});
+const act=(s,k='attack',roll=0)=>{const r=applyAction(s,command(s.id,s.turn,s.actor,k,'up'),s.lastAt+1,()=>roll);assert.equal(r.ok,true);return r;};
+test('candidate shield covers exactly two incoming attempts, even on miss',()=>{let s=act(fresh(labRules),'guard').state;let r=act(s,'attack');assert.equal(r.events[0].damage,6);assert.equal(r.state.fighters.hero.guardLeft,1);s=act(r.state).state;r=act(s,'attack',.99);assert.equal(r.state.fighters.hero.guardLeft,0);assert.equal(r.state.fighters.hero.guard,false);});
+test('candidate power uses configured multiplier and only one attempt',()=>{let s=act(fresh(labRules),'power').state;s=act(s).state;const r=act(s);assert.equal(r.events[0].damage,48);assert.equal(r.state.fighters.hero.power,false);});
+test('default and candidate rules remain independent',()=>{assert.equal(fresh().effectRules.powerMultiplier,1.5);assert.equal(fresh(labRules).effectRules.powerMultiplier,2.5);assert.equal(fresh().effectRules.guardAttempts,1);});
+test('invalid effect rules rejected',()=>{assert.throws(()=>fresh({guardAttempts:0}));assert.throws(()=>fresh({powerMultiplier:NaN}));assert.throws(()=>fresh({guardMultiplier:1.1}));});
+test('shield cannot stack while active',()=>{const rules={...labRules};let s=startBattle({id:'stack',hero:{...labHero,items:{guard:2}},enemy:labEnemy,now:0,patterns,rules});s=act(s,'guard').state;s=act(s).state;const r=applyAction(s,command(s.id,s.turn,s.actor,'guard'),s.lastAt+1);assert.equal(r.ok,false);assert.equal(s.fighters.hero.items.guard,1);});
