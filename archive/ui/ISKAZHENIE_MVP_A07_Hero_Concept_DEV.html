@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>ИСКАЖЕНИЕ — Мой герой 2.0</title>
+  <style>
+    :root{
+      --bg:#071018;
+      --panel:#0e1a24;
+      --panel-2:#132331;
+      --card:#162633;
+      --line:#2a4250;
+      --line-2:#3d5663;
+      --accent:#7ecbc3;
+      --accent-2:#69b9a9;
+      --text:#eef3f5;
+      --muted:#93a9b5;
+      --warn:#d0b46e;
+      --gold:#cfa95f;
+      --rare:#67b1ff;
+      --epic:#af79ff;
+      --good:#89d4b3;
+      --danger:#ea7a7a;
+      --shadow:0 14px 40px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:
+      radial-gradient(1200px 500px at 50% -10%,rgba(126,203,195,.08),transparent 45%),
+      linear-gradient(180deg,#08111a 0%,#0a141d 42%,#071018 100%);
+      color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    body{display:flex;justify-content:center;padding:18px 12px 36px}
+    .app{
+      width:min(430px,100%);
+      background:linear-gradient(180deg,rgba(12,21,28,.96),rgba(8,16,24,.98));
+      border:1px solid rgba(71,97,110,.35);
+      border-radius:26px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .app:before{
+      content:"";position:absolute;inset:0;
+      background:
+        radial-gradient(320px 120px at 50% 0,rgba(126,203,195,.06),transparent 65%),
+        linear-gradient(180deg,rgba(255,255,255,.02),transparent 22%);
+      pointer-events:none;
+    }
+    .top-hero{
+      padding:16px 16px 10px;
+      background:
+        linear-gradient(180deg,rgba(6,10,16,.7),rgba(8,14,21,.35)),
+        url('A05_Shelter.png') center/cover no-repeat;
+      border-bottom:1px solid rgba(61,86,99,.4);
+      position:relative;
+    }
+    .brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .brand{font-size:19px;letter-spacing:.18em;font-weight:800}
+    .settings-btn{
+      border:1px solid rgba(126,203,195,.28);background:rgba(7,16,24,.55);color:var(--text);
+      border-radius:14px;padding:10px 12px;font-size:14px
+    }
+    .resource-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .res-chip{
+      background:rgba(9,17,24,.8);border:1px solid rgba(61,86,99,.55);border-radius:16px;padding:10px 10px 9px;
+      min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:4px
+    }
+    .res-chip .label{color:var(--muted);font-size:11px;display:flex;align-items:center;gap:6px}
+    .res-chip .value{font-size:24px;font-weight:800;line-height:1}
+
+    .screen-title{padding:14px 16px 2px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .screen-title h1{margin:0;font-size:30px;letter-spacing:.02em}
+    .screen-title .lvl{color:var(--muted);font-size:13px}
+
+    .subtabs{padding:10px 16px 0;display:flex;gap:10px}
+    .subtab{
+      flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+      min-height:44px;padding:10px 12px;border-radius:14px;
+      border:1px solid rgba(61,86,99,.75);background:rgba(17,29,39,.95);color:var(--muted);font-weight:700
+    }
+    .subtab.active{color:var(--text);border-color:rgba(126,203,195,.42);box-shadow:inset 0 0 0 1px rgba(126,203,195,.12);background:linear-gradient(180deg,#162733,#13212c)}
+
+    .content{padding:16px;display:grid;gap:14px}
+    .grid-stage{
+      display:grid;grid-template-columns:1.1fr .96fr;gap:12px;align-items:start;
+    }
+    .hero-stage, .panel-card, .inventory-panel, .stats-panel, .detail-card, .bottom-nav{
+      background:linear-gradient(180deg,var(--card),#0f1d29);
+      border:1px solid rgba(61,86,99,.8);border-radius:18px;position:relative;overflow:hidden;
+    }
+    .hero-stage{padding:12px;min-height:575px}
+    .hero-stage:before,.inventory-panel:before,.detail-card:before,.stats-panel:before,.panel-card:before{
+      content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 22%);pointer-events:none;
+    }
+    .hero-stage .bunker-bg{
+      position:absolute;inset:0;background:
+      linear-gradient(180deg,rgba(7,12,18,.02),rgba(6,12,18,.22)),
+      url('G7_final_source/training.png') center/cover no-repeat;
+      opacity:.28;filter:blur(1px) saturate(.7);
+    }
+    .hero-inner{position:relative;min-height:551px}
+    .hero-figure{
+      position:absolute;left:18%;right:18%;top:52px;bottom:72px;border-radius:22px;
+      background:radial-gradient(120px 100px at 50% 12%,rgba(208,180,110,.22),transparent 70%),
+                 linear-gradient(180deg,rgba(18,29,39,.2),rgba(14,23,32,.55));
+      display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border:1px solid rgba(61,86,99,.35);
+      box-shadow:inset 0 -30px 50px rgba(0,0,0,.25);
+    }
+    .hero-figure img{width:100%;height:100%;object-fit:cover;object-position:center top;filter:saturate(1.02) contrast(1.06)}
+    .hero-caption{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;align-items:end;gap:10px}
+    .status-tag{padding:7px 10px;border-radius:999px;background:rgba(10,18,25,.75);border:1px solid rgba(126,203,195,.28);font-size:12px;color:var(--accent)}
+    .hero-caption .hp-mini{font-size:12px;color:var(--muted)}
+    .slot{
+      position:absolute;width:78px;min-height:88px;padding:8px 8px 10px;border-radius:16px;
+      border:1px solid rgba(61,86,99,.92);background:rgba(10,18,26,.86);
+      box-shadow:0 8px 18px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:flex-start;
+      cursor:pointer;transition:transform .16s ease,border-color .16s ease, box-shadow .16s ease;
+    }
+    .slot:hover,.slot.active{transform:translateY(-2px);border-color:rgba(126,203,195,.62);box-shadow:0 10px 22px rgba(0,0,0,.28),0 0 0 1px rgba(126,203,195,.15) inset}
+    .slot .slot-icon{width:36px;height:36px;border-radius:12px;background:linear-gradient(180deg,#243a48,#162633);display:flex;align-items:center;justify-content:center;font-size:18px}
+    .slot .slot-name{font-size:10px;color:var(--muted);text-align:center;line-height:1.15;text-transform:uppercase;letter-spacing:.06em}
+    .slot .slot-item{font-size:11px;font-weight:700;text-align:center;line-height:1.08}
+    .slot .upgrade-dot{position:absolute;right:8px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(126,203,195,.18)}
+    .slot.head{left:0;top:22px}.slot.weapon{right:0;top:22px}
+    .slot.torso{left:0;top:130px}.slot.backpack{right:0;top:130px}
+    .slot.hands{left:0;top:238px}.slot.accessory{right:0;top:238px}
+    .slot.feet{left:0;top:346px}
+    .stage-label{position:absolute;left:12px;top:10px;color:var(--muted);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+
+    .inventory-panel{padding:12px;min-height:575px;display:flex;flex-direction:column;gap:12px}
+    .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .panel-head .title{font-size:22px;font-weight:800}
+    .panel-head .meta{color:var(--muted);font-size:13px}
+    .filter-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .filter-btn{
+      min-height:42px;padding:8px 4px;border-radius:13px;border:1px solid rgba(61,86,99,.8);background:#12202b;color:var(--muted);font-size:12px;font-weight:700;display:flex;gap:5px;align-items:center;justify-content:center;cursor:pointer
+    }
+    .filter-btn.active{color:var(--text);border-color:rgba(126,203,195,.55);box-shadow:inset 0 0 0 1px rgba(126,203,195,.1);background:linear-gradient(180deg,#18303a,#11222c)}
+    .inventory-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .item-card{
+      min-height:104px;border-radius:16px;border:1px solid rgba(61,86,99,.82);background:linear-gradient(180deg,#10202b,#0c1822);padding:8px;display:flex;flex-direction:column;gap:8px;justify-content:space-between;cursor:pointer;position:relative;overflow:hidden
+    }
+    .item-card:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:rgba(255,255,255,.05)}
+    .item-card.active{box-shadow:0 0 0 1px rgba(126,203,195,.22) inset, 0 10px 20px rgba(0,0,0,.18);border-color:rgba(126,203,195,.58)}
+    .item-card.equipped:after{content:"✓";position:absolute;right:7px;top:6px;color:var(--good);font-weight:900;font-size:13px}
+    .item-card .thumb{height:42px;border-radius:12px;background:linear-gradient(180deg,#233746,#162633);display:flex;align-items:center;justify-content:center;font-size:26px}
+    .item-card .nm{font-size:11px;font-weight:700;line-height:1.15}
+    .item-card .buff{font-size:10px;color:var(--muted);line-height:1.15}
+    .rarity-common{box-shadow:inset 0 0 0 1px rgba(255,255,255,.01)}
+    .rarity-rare{border-color:rgba(103,177,255,.65)}
+    .rarity-rare:before{background:var(--rare)}
+    .rarity-epic{border-color:rgba(175,121,255,.7)}
+    .rarity-epic:before{background:var(--epic)}
+
+    .stats-panel{padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .stat-col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+    .stat-ico{font-size:17px;color:var(--accent)}
+    .stat-name{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .stat-value{font-size:30px;font-weight:800;line-height:1}
+    .stat-hint{font-size:11px;color:var(--muted)}
+    .stats-panel .divider{width:1px;background:rgba(61,86,99,.55);justify-self:center}
+
+    .exp-card{padding:14px;border-radius:18px;border:1px solid rgba(61,86,99,.8);background:linear-gradient(180deg,var(--card),#0f1d29)}
+    .exp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}
+    .exp-top strong{font-size:15px}
+    .exp-top span{color:var(--muted);font-size:13px}
+    .bar{height:10px;border-radius:999px;background:#25333e;overflow:hidden;border:1px solid rgba(61,86,99,.6)}
+    .fill{height:100%;background:linear-gradient(90deg,var(--accent-2),#9ee0d2);border-radius:999px}
+
+    .detail-card{padding:14px;display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:start}
+    .detail-icon{height:76px;border-radius:18px;background:linear-gradient(180deg,#233746,#162633);display:flex;align-items:center;justify-content:center;font-size:38px;border:1px solid rgba(61,86,99,.7)}
+    .detail-meta{display:flex;flex-direction:column;gap:8px}
+    .detail-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .detail-title h3{margin:0;font-size:22px;line-height:1.04}
+    .pill{padding:5px 9px;border-radius:999px;font-size:11px;border:1px solid rgba(61,86,99,.72);background:rgba(9,16,24,.5);color:var(--muted)}
+    .detail-sub{color:var(--muted);font-size:13px}
+    .bonuses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .bonus{padding:8px 10px;border-radius:12px;border:1px solid rgba(61,86,99,.7);background:rgba(10,18,25,.5);font-size:13px}
+    .action-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+    .btn{
+      min-height:46px;padding:10px 16px;border:none;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;
+      background:linear-gradient(180deg,#1f3c49,#18303a);color:var(--text);border:1px solid rgba(126,203,195,.35)
+    }
+    .btn.secondary{background:#12202b;color:var(--muted);border-color:rgba(61,86,99,.8)}
+    .btn.warn{background:linear-gradient(180deg,#574221,#443316);border-color:rgba(208,180,110,.55);color:#f4e6be}
+
+    .bottom-links{display:grid;gap:10px}
+    .big-link{
+      min-height:68px;padding:0 18px;border-radius:18px;border:1px solid rgba(61,86,99,.8);
+      background:linear-gradient(180deg,var(--card),#0f1d29);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:22px;font-weight:800
+    }
+    .big-link small{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-top:4px}
+
+    .bottom-nav{padding:10px 8px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:2px}
+    .nav-btn{min-height:64px;border-radius:16px;border:1px solid rgba(61,86,99,.8);background:#111e29;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700}
+    .nav-btn.active{background:linear-gradient(180deg,#1a2c39,#12222c);color:var(--text);border-color:rgba(126,203,195,.35)}
+
+    @media (max-width: 392px){
+      .hero-stage{min-height:540px}.inventory-panel{min-height:540px}
+      .slot{width:72px}
+      .stats-panel{grid-template-columns:repeat(2,1fr)}
+      .stats-panel .divider{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-hero">
+      <div class="brand-row">
+        <div class="brand">ИСКАЖЕНИЕ</div>
+        <button class="settings-btn">⚙ Настройки</button>
+      </div>
+      <div class="resource-row">
+        <div class="res-chip"><div class="label">⚡ Энергия</div><div class="value" id="energyChip">120/120</div></div>
+        <div class="res-chip"><div class="label">◈ Кредиты</div><div class="value" id="creditChip">35 420</div></div>
+        <div class="res-chip"><div class="label">◎ Аномалии</div><div class="value">1 280</div></div>
+      </div>
+    </div>
+
+    <div class="screen-title">
+      <div>
+        <h1>Мой герой</h1>
+        <div class="lvl">Рокстар · уровень <span id="heroLevel">24</span></div>
+      </div>
+      <div class="lvl">Бункер сектор‑8</div>
+    </div>
+
+    <div class="subtabs">
+      <div class="subtab active">⬡ Снаряжение</div>
+      <div class="subtab">▤ Рюкзак</div>
+    </div>
+
+    <div class="content">
+      <div class="grid-stage">
+        <section class="hero-stage">
+          <div class="bunker-bg"></div>
+          <div class="hero-inner">
+            <div class="stage-label">ЭКИПИРОВКА</div>
+            <div class="hero-figure">
+              <img src="G7_final_source/profile.png" alt="Герой" />
+            </div>
+            <div class="hero-caption">
+              <div class="status-tag" id="heroStatus">Готов к вылазке</div>
+              <div class="hp-mini" id="heroHp">HP 4820 / 4820</div>
+            </div>
+
+            <button class="slot head" data-slot="head"></button>
+            <button class="slot torso" data-slot="torso"></button>
+            <button class="slot hands" data-slot="hands"></button>
+            <button class="slot feet" data-slot="feet"></button>
+            <button class="slot weapon" data-slot="weapon"></button>
+            <button class="slot backpack" data-slot="backpack"></button>
+            <button class="slot accessory" data-slot="accessory"></button>
+          </div>
+        </section>
+
+        <section class="inventory-panel">
+          <div class="panel-head">
+            <div>
+              <div class="title">Рюкзак</div>
+              <div class="meta" id="bagMeta">24 / 40 предметов</div>
+            </div>
+            <div class="meta" id="activeFilterLabel">Категория: оружие</div>
+          </div>
+          <div class="filter-row">
+            <button class="filter-btn active" data-filter="weapon">⚔ Оружие</button>
+            <button class="filter-btn" data-filter="armor">⬡ Броня</button>
+            <button class="filter-btn" data-filter="consumable">✚ Расход.</button>
+            <button class="filter-btn" data-filter="material">◈ Матер.</button>
+          </div>
+          <div class="inventory-grid" id="inventoryGrid"></div>
+        </section>
+      </div>
+
+      <section class="stats-panel" id="statsPanel"></section>
+
+      <section class="exp-card">
+        <div class="exp-top">
+          <strong>Опыт</strong>
+          <span id="expLabel">4 350 / 7 500 · до уровня 25</span>
+        </div>
+        <div class="bar"><div class="fill" id="expFill" style="width:58%"></div></div>
+      </section>
+
+      <section class="detail-card" id="detailCard"></section>
+
+      <div class="bottom-links">
+        <div class="big-link"><div>▥ История сражений<small>Победы, поражения и комбо‑серии</small></div><div>›</div></div>
+        <div class="big-link"><div>⚙ Настройки<small>Звук, интерфейс и локальное сохранение</small></div><div>›</div></div>
+      </div>
+
+      <nav class="bottom-nav">
+        <div class="nav-btn">⌂<div>Бункер</div></div>
+        <div class="nav-btn">⚔<div>Арена</div></div>
+        <div class="nav-btn">✚<div>Медпункт</div></div>
+        <div class="nav-btn active">⬡<div>Мой герой</div></div>
+      </nav>
+    </div>
+  </div>
+
+<script>
+const hero = {
+  name:'Рокстар', level:24, xp:4350, xpNext:7500, energy:'120/120', credits:'35 420', hpBase:4020,
+  base:{attack:118, defense:74, accuracy:76, hp:4020}
+};
+const slotMeta = {
+  head:{name:'Голова', icon:'⛑'}, torso:{name:'Торс', icon:'⬡'}, hands:{name:'Руки', icon:'✋'}, feet:{name:'Обувь', icon:'⌁'},
+  weapon:{name:'Оружие', icon:'⚔'}, backpack:{name:'Рюкзак', icon:'▤'}, accessory:{name:'Аксессуар', icon:'◈'}
+};
+const rarityLabel = {common:'Базовый', rare:'Редкий', epic:'Эпический'};
+const inventory = [
+  {id:'w_machete', category:'weapon', slot:'weapon', name:'Стальной мачете', rarity:'epic', icon:'⚔', level:8, desc:'Урон по ближней дуге', bonuses:{attack:24, accuracy:9}},
+  {id:'w_pipe', category:'weapon', slot:'weapon', name:'Трубный клинок', rarity:'rare', icon:'⚔', level:1, desc:'Надёжный стартовый клинок', bonuses:{attack:6, accuracy:4}},
+  {id:'w_rifle', category:'weapon', slot:'weapon', name:'Ржавый карабин', rarity:'rare', icon:'⌖', level:12, desc:'Дистанционный вариант', bonuses:{attack:14, accuracy:12}},
+  {id:'h_mask', category:'armor', slot:'head', name:'Фильтрующая маска', rarity:'epic', icon:'⛑', level:10, desc:'Фильтрует пыль и яды', bonuses:{defense:28, hp:180}},
+  {id:'h_helm', category:'armor', slot:'head', name:'Штурмовой шлем', rarity:'rare', icon:'⛑', level:16, desc:'Лобовая защита', bonuses:{defense:36, hp:90}},
+  {id:'t_jacket', category:'armor', slot:'torso', name:'Потрёпанная куртка', rarity:'common', icon:'⬡', level:1, desc:'Лёгкая защита от холода', bonuses:{defense:0, hp:0}},
+  {id:'t_stalker', category:'armor', slot:'torso', name:'Бронежилет «Сталкер»', rarity:'epic', icon:'⬡', level:18, desc:'Тяжёлый защитный жилет', bonuses:{defense:58, hp:800}},
+  {id:'g_gloves', category:'armor', slot:'hands', name:'Тактические перчатки', rarity:'rare', icon:'✋', level:8, desc:'Хват и защита костяшек', bonuses:{defense:18, accuracy:3}},
+  {id:'g_wrap', category:'armor', slot:'hands', name:'Тканевые бинты', rarity:'common', icon:'✋', level:1, desc:'Полевой вариант', bonuses:{defense:6}},
+  {id:'f_boots', category:'armor', slot:'feet', name:'Полевая обувь', rarity:'rare', icon:'⌁', level:7, desc:'Подошва для вылазок', bonuses:{defense:16, accuracy:2}},
+  {id:'b_pack', category:'armor', slot:'backpack', name:'Экспедиционный рюкзак', rarity:'rare', icon:'▤', level:10, desc:'Больше переносимого груза', bonuses:{hp:120}},
+  {id:'a_crystal', category:'armor', slot:'accessory', name:'Аномальный кристалл', rarity:'epic', icon:'◈', level:20, desc:'Повышает фокус', bonuses:{accuracy:13, attack:8}},
+  {id:'c_medkit', category:'consumable', slot:null, name:'Аптечка ×5', rarity:'common', icon:'✚', level:1, desc:'Восстанавливает 30 HP', bonuses:{hp:30}, action:'Использовать'},
+  {id:'c_stim', category:'consumable', slot:null, name:'Стимулятор ×3', rarity:'rare', icon:'ϟ', level:1, desc:'Следующая атака ×2.5', bonuses:{attack:0}, action:'Подробно'},
+  {id:'m_wire', category:'material', slot:null, name:'Пучок проводов ×4', rarity:'common', icon:'⌘', level:1, desc:'Материал для крафта', bonuses:{}},
+  {id:'m_core', category:'material', slot:null, name:'Аномальное ядро ×3', rarity:'epic', icon:'◉', level:1, desc:'Редкий источник энергии', bonuses:{}},
+];
+let equipped = {
+  head:'h_mask', torso:'t_jacket', hands:'g_gloves', feet:'f_boots', weapon:'w_machete', backpack:'b_pack', accessory:'a_crystal'
+};
+let currentFilter='weapon';
+let selectedId='w_machete';
+
+const byId = Object.fromEntries(inventory.map(i=>[i.id,i]));
+const inventoryGrid = document.getElementById('inventoryGrid');
+const detailCard = document.getElementById('detailCard');
+const statsPanel = document.getElementById('statsPanel');
+
+function getEquipped(slot){ return byId[equipped[slot]]; }
+function hasBetter(slot){
+  const eq = getEquipped(slot); if(!eq) return false;
+  const key = slot==='weapon' ? 'attack' : slot==='accessory' ? 'accuracy' : 'defense';
+  const eqVal = (eq.bonuses[key]||0);
+  return inventory.some(it => it.slot===slot && (it.bonuses[key]||0) > eqVal);
+}
+
+function computeStats(){
+  const stats = {...hero.base};
+  Object.values(equipped).forEach(id=>{
+    const item = byId[id]; if(!item) return;
+    stats.attack += item.bonuses.attack||0;
+    stats.defense += item.bonuses.defense||0;
+    stats.accuracy += item.bonuses.accuracy||0;
+    stats.hp += item.bonuses.hp||0;
+  });
+  return stats;
+}
+
+function renderSlots(){
+  document.querySelectorAll('.slot').forEach(btn=>{
+    const slot = btn.dataset.slot;
+    const meta = slotMeta[slot];
+    const item = getEquipped(slot);
+    btn.classList.toggle('active', item && item.id===selectedId);
+    btn.innerHTML = `
+      ${hasBetter(slot) ? '<span class="upgrade-dot"></span>' : ''}
+      <div class="slot-icon">${meta.icon}</div>
+      <div class="slot-name">${meta.name}</div>
+      <div class="slot-item">${item ? item.name : 'Пусто'}</div>`;
+    btn.onclick = ()=>{ selectedId = item ? item.id : null; if(item) currentFilter = item.category; render(); };
+  });
+}
+
+function filterItems(){ return inventory.filter(i=>i.category===currentFilter); }
+
+function renderInventory(){
+  document.getElementById('activeFilterLabel').textContent = `Категория: ${({weapon:'оружие',armor:'броня',consumable:'расходники',material:'материалы'})[currentFilter]}`;
+  inventoryGrid.innerHTML = filterItems().map(item=>{
+    const equippedNow = Object.values(equipped).includes(item.id);
+    const act = item.id===selectedId ? 'active' : '';
+    const rarity = 'rarity-'+item.rarity;
+    const bonus = item.bonuses.attack ? `+${item.bonuses.attack} атаке` : item.bonuses.defense ? `+${item.bonuses.defense} защите` : item.bonuses.accuracy ? `+${item.bonuses.accuracy}% точности` : item.bonuses.hp ? `+${item.bonuses.hp} HP` : item.desc;
+    return `<button class="item-card ${rarity} ${act} ${equippedNow ? 'equipped' : ''}" data-id="${item.id}">
+      <div class="thumb">${item.icon}</div>
+      <div class="nm">${item.name}</div>
+      <div class="buff">${bonus}</div>
+    </button>`;
+  }).join('');
+  inventoryGrid.querySelectorAll('.item-card').forEach(el=>el.onclick=()=>{ selectedId = el.dataset.id; renderDetail(); renderInventory(); renderSlots(); });
+}
+
+function renderStats(){
+  const s = computeStats();
+  document.getElementById('heroHp').textContent = `HP ${s.hp.toLocaleString('ru-RU')} / ${s.hp.toLocaleString('ru-RU')}`;
+  statsPanel.innerHTML = `
+    <div class="stat-col"><div class="stat-ico">⚔</div><div class="stat-name">Атака</div><div class="stat-value">${s.attack}</div><div class="stat-hint">урон</div></div>
+    <div class="divider"></div>
+    <div class="stat-col"><div class="stat-ico">⬡</div><div class="stat-name">Защита</div><div class="stat-value">${s.defense}</div><div class="stat-hint">броня</div></div>
+    <div class="divider"></div>
+    <div class="stat-col"><div class="stat-ico">◎</div><div class="stat-name">Точность</div><div class="stat-value">${s.accuracy}%</div><div class="stat-hint">попадание</div></div>
+    <div class="divider"></div>
+    <div class="stat-col"><div class="stat-ico">❤</div><div class="stat-name">HP</div><div class="stat-value">${Math.round(s.hp/100)}</div><div class="stat-hint">×100 ед.</div></div>`;
+}
+
+function equipSelected(){
+  const item = byId[selectedId];
+  if(!item || !item.slot) return;
+  equipped[item.slot] = item.id;
+  render();
+}
+
+function renderDetail(){
+  const item = byId[selectedId] || filterItems()[0];
+  if(!item) return;
+  selectedId = item.id;
+  const slotLabel = item.slot ? slotMeta[item.slot].name : ({consumable:'Расходник', material:'Материал'})[item.category];
+  const bonusList = Object.entries(item.bonuses).filter(([,v])=>v!==0).map(([k,v])=>{
+    const names={attack:'Атака',defense:'Защита',accuracy:'Точность',hp:'Здоровье'};
+    const suffix = k==='accuracy' ? '%' : k==='hp' ? ' HP' : '';
+    return `<div class="bonus">${names[k]} <strong style="float:right">+${v}${suffix}</strong></div>`;
+  }).join('') || `<div class="bonus">Эффект <strong style="float:right">${item.desc}</strong></div>`;
+  const isEquipped = Object.values(equipped).includes(item.id);
+  const canEquip = !!item.slot;
+  detailCard.innerHTML = `
+    <div class="detail-icon">${item.icon}</div>
+    <div class="detail-meta">
+      <div class="detail-title">
+        <div>
+          <h3>${item.name}</h3>
+          <div class="detail-sub">${slotLabel} · ${rarityLabel[item.rarity]} · Ур. ${item.level}</div>
+        </div>
+        <div class="pill">${isEquipped ? 'Надето' : 'В рюкзаке'}</div>
+      </div>
+      <div class="detail-sub">${item.desc}</div>
+      <div class="bonuses">${bonusList}</div>
+      <div class="action-row">
+        ${canEquip ? `<button class="btn" id="equipBtn">${isEquipped ? 'Снять / сменить' : 'Надеть'}</button>` : `<button class="btn warn">${item.action || 'Использовать'}</button>`}
+        <button class="btn secondary">Осмотреть</button>
+      </div>
+    </div>`;
+  const btn = document.getElementById('equipBtn'); if(btn) btn.onclick = equipSelected;
+}
+
+function renderFilters(){
+  document.querySelectorAll('.filter-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.filter===currentFilter);
+    btn.onclick = ()=>{ currentFilter = btn.dataset.filter; const first=filterItems()[0]; if(first) selectedId = first.id; renderInventory(); renderDetail(); renderFilters(); };
+  });
+}
+
+function render(){ renderSlots(); renderInventory(); renderStats(); renderDetail(); renderFilters(); }
+render();
+</script>
+</body>
+</html>
