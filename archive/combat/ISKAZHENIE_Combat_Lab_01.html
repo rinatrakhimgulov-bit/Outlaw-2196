@@ -1,0 +1,309 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Искажение · Combat Lab 01</title><style> *{box-sizing:border-box}body{margin:0;background:#171b17;color:#e3dfd0;font:15px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:20px 15px 40px}header{font-size:12px;letter-spacing:3px;color:#c8ad77;border-bottom:1px solid #505144;padding-bottom:14px}h1{font-size:29px;margin:20px 0 4px}h2{font-size:18px;margin:24px 0 10px}p{color:#b6baad;line-height:1.5;font-size:13px}section{background:#242820;border:1px solid #464c40;border-radius:10px;padding:14px;margin:14px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:grid;gap:6px;color:#c4c8b8;font-size:12px}select,button{font:inherit;color:#eee5ca;background:#30362c;border:1px solid #62654f;border-radius:7px;padding:10px;min-height:44px;width:100%}button{margin-top:14px;background:#565d40;color:#fff2cc;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:9px 3px;border-bottom:1px solid #3f4439}th:first-child,td:first-child{text-align:left}th{color:#b4b8a8;font-weight:500}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{padding:12px;background:#2d3228;border-radius:7px}.metric small{color:#b7bbad;display:block;font-size:11px}.metric strong{display:block;color:#e1c489;font-size:26px;margin:5px 0}.bar{height:6px;background:#41463b;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#b8a26b}.note{font-size:11px;color:#a3a89a}.checks{display:flex;gap:15px;flex-wrap:wrap;margin-top:12px}.checks label{display:flex;align-items:center}input{accent-color:#c8ad77}#result{min-height:50px}.candidate{color:#d7be87}</style></head><body><main><header>ИСКАЖЕНИЕ / RESEARCH</header><h1>Combat Lab 01</h1><p>Сравнение исходной G7.5 и пробного баланса. Реальные функции боя из G7.5, без записи в сохранения. В каждой паре одинаковые начальные состояния и семена RNG.</p><section><h2 style="margin-top:0">Контрольный бой</h2><div class="fields"><label>Уровень героя<select id="level"></select></label><label>Противник<select id="foe"></select></label><label>Экипировка<select id="gear"><option value="best">Лучшая доступная</option><option value="basic">Начальная</option></select></label><label>Тактика<select id="style"><option value="weak">Слабые места</option><option value="random">Случайные удары</option><option value="combo">Комбо ×3</option></select></label></div><div class="checks"><label><input id="boost" type="checkbox"> Overdrive</label><label><input id="medical" type="checkbox"> 2 аптечки</label></div><button id="run">Сравнить 2 000 боёв</button><p id="status" class="note" aria-live="polite"></p><div id="result"></div></section><h2>Исходные характеристики и пробная настройка</h2><section><table><thead><tr><th>Противник</th><th>HP</th><th>Атака</th><th>Защита</th></tr></thead><tbody id="stats"></tbody></table></section><h2>На уровне противника</h2><p>По 2 000 боёв на каждую настройку, лучшая доступная экипировка, полное здоровье. Без аптечек и Overdrive. Случайный бой и осмысленные удары.</p><section><table><thead><tr><th>Противник</th><th>G7.5</th><th>Пробный</th><th>Случайно*</th></tr></thead><tbody id="baseline"></tbody></table><p class="note">* Пробный баланс со случайным выбором ударов. Проценты побед, а не гарантия для живого игрока.</p></section><p>Баланс экспериментальный. Не учтены ручные задержки, экономика покупок и разнообразие человеческих решений. Никаких изменений игрового ядра или прогресса в этой лаборатории.</p></main><script>const modules={};
+modules.combat=(()=>{
+
+/** Combat protocol v1. All times are integer milliseconds. */
+const VERSION = 1;
+const cloneState=typeof globalThis.structuredClone==='function'?x=>globalThis.structuredClone(x):x=>JSON.parse(JSON.stringify(x));
+const hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const DIRECTIONS = Object.freeze(['up','center','down']);
+const SIDES = Object.freeze(['hero','enemy']);
+const other = side => side === 'hero' ? 'enemy' : 'hero';
+function command(battleId, turn, actor, kind, direction) {
+  return {version:VERSION,battleId,turn,actor,kind,...(kind==='attack'?{direction}:{})};
+}
+
+// Battle-local consumables. No persistent inventory or economy.
+const EFFECTS=Object.freeze({
+ food:Object.freeze({amount:15}),
+ heal:Object.freeze({amount:30}),
+ power:Object.freeze({multiplier:1.5}),
+ guard:Object.freeze({multiplier:0.6})
+});
+const DEFAULT_EFFECT_RULES=Object.freeze({healAmount:30,powerMultiplier:1.5,guardMultiplier:.6,guardAttempts:1});
+function effectRules(input={}){
+ const rules={...DEFAULT_EFFECT_RULES,...input};
+ if(!Number.isSafeInteger(rules.healAmount)||rules.healAmount<1||!Number.isFinite(rules.powerMultiplier)||rules.powerMultiplier<1||!Number.isFinite(rules.guardMultiplier)||rules.guardMultiplier<=0||rules.guardMultiplier>1||!Number.isSafeInteger(rules.guardAttempts)||rules.guardAttempts<1||rules.guardAttempts>10)throw new RangeError('Invalid effect rules');
+ return {healAmount:rules.healAmount,powerMultiplier:rules.powerMultiplier,guardMultiplier:rules.guardMultiplier,guardAttempts:rules.guardAttempts};
+}
+function createEffects(spec={}){
+ const items={};
+ for(const k of Object.keys(EFFECTS)){const n=spec[k]??0;if(!Number.isSafeInteger(n)||n<0)throw new RangeError('Invalid item count');items[k]=n;}
+ return {items,power:false,guard:false,guardLeft:0};
+}
+function canUse(f,kind){
+ if(!hasOwn(EFFECTS,kind)||f.items[kind]<=0)return false;
+ return (kind==='heal'||kind==='food')?f.hp<f.maxHp:!f[kind];
+}
+function useEffect(f,kind,rules=DEFAULT_EFFECT_RULES){
+ if(!canUse(f,kind))throw new Error('Unavailable item');
+ f.items[kind]--;
+ if(kind==='heal'||kind==='food'){const amount=Math.min(f.maxHp-f.hp,kind==='food'?EFFECTS.food.amount:rules.healAmount);f.hp+=amount;return amount;}
+ f[kind]=true;if(kind==='guard')f.guardLeft=rules.guardAttempts;return 0;
+}
+function attackFactor(a,d,rules=DEFAULT_EFFECT_RULES){
+ const factor=(a.power?rules.powerMultiplier:1)*(d.guard?rules.guardMultiplier:1);
+ // Consumed by the next attempted attack, including a miss.
+ a.power=false;if(d.guard){d.guardLeft=Math.max(0,d.guardLeft-1);d.guard=d.guardLeft>0;}return factor;
+}
+
+
+function fighter(spec) {
+  for (const key of ['hp','attack','armor','hitChance']) {
+    if (!Number.isFinite(spec[key])) throw new TypeError('Invalid '+key);
+  }
+  if (!Number.isInteger(spec.hp)||spec.hp<1||spec.attack<=0||spec.armor<0||spec.hitChance<0||spec.hitChance>1) throw new RangeError('Invalid stats');
+  return {id:spec.id,maxHp:spec.hp,hp:spec.hp,attack:spec.attack,armor:spec.armor,hitChance:spec.hitChance,combo:[],...createEffects(spec.items)};
+}
+function damage(attacker, defender, multiplier=1) {
+  return Math.max(1,Math.round(attacker.attack*multiplier*100/(100+defender.armor)));
+}
+
+// Experimental cumulative experience curve; no enemy auto-scaling.
+const MAX_LEVEL=20;
+const WIN_XP=25;
+function xpThreshold(level){
+ if(!Number.isInteger(level)||level<1||level>MAX_LEVEL)throw new RangeError('Invalid level');
+ return 25*(level-1)*level;
+}
+function levelForXP(xp){
+ if(!Number.isSafeInteger(xp)||xp<0)throw new RangeError('Invalid XP');
+ let level=1;while(level<MAX_LEVEL&&xp>=xpThreshold(level+1))level++;
+ return level;
+}
+function baseStats(level){
+ if(!Number.isInteger(level)||level<1||level>MAX_LEVEL)throw new RangeError('Invalid level');
+ const n=level-1;
+ return {hp:100+8*n,attack:22+6*n,armor:12+3*n,hitChance:.85};
+}
+function progressInfo(xp){const level=levelForXP(xp);return {level,current:xp-xpThreshold(level),required:level===MAX_LEVEL?0:xpThreshold(level+1)-xpThreshold(level),max:level===MAX_LEVEL};}
+
+// Experimental rules; not final balance. Sequence spans the actor's own turns.
+function advanceCombo(history,direction,patterns) {
+  const max=Math.max(1,...patterns.map(p=>p.sequence.length));
+  const next=[...history,direction].slice(-max);
+  const match=patterns.filter(p=>p.sequence.length<=next.length&&p.sequence.every((d,i)=>d===next[next.length-p.sequence.length+i])).sort((a,b)=>b.sequence.length-a.sequence.length)[0];
+  return {history:match?[]:next,match:match??null};
+}
+
+
+
+
+
+function startBattle({id,hero,enemy,now,turnMs=30000,patterns=[],enemyPolicy='random',rules={}}) {
+  if(typeof id!=='string'||!id||!Number.isSafeInteger(now)||!Number.isSafeInteger(turnMs)||turnMs<=0) throw new TypeError('Invalid battle');
+  if(!patterns.every(p=>typeof p.id==='string'&&Array.isArray(p.sequence)&&p.sequence.length>=2&&p.sequence.every(d=>DIRECTIONS.includes(d))&&Number.isFinite(p.multiplier)&&p.multiplier>=1)) throw new TypeError('Invalid combo');
+  if(!['random','tactical'].includes(enemyPolicy))throw new TypeError('Invalid policy');
+  return {version:VERSION,id,enemyPolicy,phase:0,charged:false,effectRules:effectRules(rules),turn:1,actor:'hero',lastAt:now,deadline:now+turnMs,turnMs,patterns:cloneState(patterns),fighters:{hero:fighter(hero),enemy:fighter(enemy)},winner:null};
+}
+function applyAction(state,action,now,rng=Math.random) {
+  const reject=reason=>({ok:false,reason,state,events:[]});
+  if(state.winner) return reject('finished');
+  if(!Number.isSafeInteger(now)||now<state.lastAt) return reject('invalid_time');
+  if(action?.version!==VERSION||action.battleId!==state.id||action.turn!==state.turn||action.actor!==state.actor||!SIDES.includes(action.actor)) return reject('invalid_command');
+  if(!['attack','timeout','food','heal','power','guard','prepare'].includes(action.kind)||action.kind==='attack'&&!DIRECTIONS.includes(action.direction)) return reject('invalid_action');
+  if(action.kind==='timeout'&&now<state.deadline) return reject('too_early');
+  if(action.kind!=='timeout'&&now>=state.deadline) return reject('expired');
+  if(action.kind==='prepare'&&(state.actor!=='enemy'||state.fighters.enemy.id!=='bulwark'||state.charged))return reject('invalid_prepare');
+  if(!['attack','timeout','prepare'].includes(action.kind)&&!canUse(state.fighters[state.actor],action.kind))return reject('unavailable_item');
+  const next=cloneState(state), actor=next.actor, target=other(actor), a=next.fighters[actor], d=next.fighters[target];
+  const event={version:VERSION,battleId:state.id,turn:state.turn,actor,target,kind:action.kind,damage:0,combo:null,hit:false};
+  if(action.kind==='attack'){
+    const roll=rng();
+    if(!Number.isFinite(roll)||roll<0||roll>=1) return reject('invalid_rng');
+    const factor=attackFactor(a,d,next.effectRules)*(actor==='hero'?directionFactor(next,action.direction):next.charged?1.35:1);
+    if(actor==='enemy')next.charged=false;
+    event.direction=action.direction;
+    event.weakness=actor==='hero'&&directionFactor(state,action.direction)>1;
+    event.hit=roll<a.hitChance;
+    if(event.hit){
+      const combo=advanceCombo(a.combo,action.direction,actor==='hero'?next.patterns:[]);
+      a.combo=combo.history;
+      event.combo=combo.match?.id??null;
+      event.damage=Math.min(d.hp,damage(a,d,(combo.match?.multiplier??1)*factor));
+      d.hp-=event.damage;
+    } else a.combo=[];
+  } else if(action.kind==='prepare'){next.charged=true;a.combo=[];}
+  else if(action.kind==='timeout'){a.combo=[];if(actor==='enemy')next.charged=false;}
+  else {event.healing=useEffect(a,action.kind,next.effectRules);a.combo=[];}
+  event.effects={hero:{power:next.fighters.hero.power,guard:next.fighters.hero.guard,guardLeft:next.fighters.hero.guardLeft},enemy:{power:next.fighters.enemy.power,guard:next.fighters.enemy.guard,guardLeft:next.fighters.enemy.guardLeft}};
+  if(actor==='enemy'&&next.fighters.enemy.id==='reaper')next.phase++;
+  next.lastAt=now;
+  if(d.hp===0) next.winner=actor;
+  else {next.turn++;next.actor=target;next.deadline=now+next.turnMs;}
+  event.hp={hero:next.fighters.hero.hp,enemy:next.fighters.enemy.hp};
+  return {ok:true,state:next,events:[event]};
+}
+
+
+
+
+function chooseEnemyAction(state,rng=Math.random) {
+ if(state.winner||state.actor!=='enemy') return null;
+ const roll=rng();
+ if(!Number.isFinite(roll)||roll<0||roll>=1) throw new RangeError('Invalid RNG');
+ const cmd=(kind,dir)=>command(state.id,state.turn,'enemy',kind,dir);
+ const a=state.fighters.enemy,d=state.fighters.hero,rules=state.effectRules;
+ if(a.id==='bulwark'&&!state.charged)return cmd('prepare');
+ if(state.enemyPolicy==='tactical'){
+  // Prefer a finishing attempt over spending a turn on a buff.
+  if(d.hp>damage(a,d,(a.power?rules.powerMultiplier:1)*(d.guard?rules.guardMultiplier:1))){
+   if(a.hp<=a.maxHp*.45&&canUse(a,'heal'))return cmd('heal');
+   if(a.hp<=damage(d,a)*(d.power?rules.powerMultiplier:1)&&canUse(a,'guard'))return cmd('guard');
+   if(a.hp>a.maxHp*.65&&d.hp>d.maxHp*.55&&canUse(a,'power')&&roll<.35)return cmd('power');
+  }
+  // Choose the next step of an available combo, or start it.
+  let best=null;
+  for(const p of state.patterns)for(let n=0;n<p.sequence.length&&n<=a.combo.length;n++)if(p.sequence.slice(0,n).every((v,i)=>v===a.combo[a.combo.length-n+i])&&(!best||n>best.n))best={p,n};
+  if(best&&roll<.8)return cmd('attack',best.p.sequence[best.n]);
+ }
+ return cmd('attack',DIRECTIONS[Math.floor(roll*DIRECTIONS.length)]);
+}
+
+// Test-only fixtures, not production progression or lore.
+const hero={id:'outlaw',hp:100,attack:22,armor:12,hitChance:0.85};
+const enemy={id:'sentinel',hp:100,attack:20,armor:15,hitChance:0.80};
+const patterns=[{id:'crush',sequence:['up','up','down'],multiplier:2},{id:'break',sequence:['down','center','up','center'],multiplier:3}];
+
+// Experimental loadouts for interactive lab; baseline fixtures above stay unchanged.
+const labHero={...hero,items:{heal:2,power:1,guard:1}};
+const labEnemy={...enemy,items:{heal:1,power:1,guard:1}};
+
+// Candidate only: stronger effects compensate for spending a full turn.
+const labRules={healAmount:30,powerMultiplier:2.5,guardMultiplier:.35,guardAttempts:2};
+
+
+// Fixed encounter data; never scale a monster with the player.
+const entry=(id,name,level,description,stats,policy,skin,reward)=>Object.freeze({id,name,level,description,stats:Object.freeze({...stats,id,items:Object.freeze({...stats.items})}),policy,skin,reward:Object.freeze(reward)});
+const BESTIARY=Object.freeze([
+ entry('sentinel','Искажённый',1,'Бывший человек. Простые атаки, без выраженных слабостей.',{hp:100,attack:12,armor:5,hitChance:.75,items:{}},'random','sentinel',{credits:20,xp:25}),
+ entry('raider','Хищник',3,'Быстрые точные атаки. Слабое место — ноги ↓.',{hp:100,attack:19,armor:10,hitChance:.90,items:{}},'random','raider',{credits:32,xp:45}),
+ entry('bulwark','Колосс',5,'Броня корпуса. Слабая голова ↑. Готовит удар отдельным ходом.',{hp:180,attack:30,armor:40,hitChance:.70,items:{}},'random','bulwark',{credits:48,xp:75}),
+ entry('reaper','Фантом',8,'Меняет слабое место после своего хода. Следи за подсказкой.',{hp:140,attack:29,armor:20,hitChance:.85,items:{}},'random','reaper',{credits:70,xp:120})
+]);
+function checkedRoll(rng){
+ if(typeof rng!=='function')throw new TypeError('RNG required');
+ const value=rng();
+ if(!Number.isFinite(value)||value<0||value>=1)throw new RangeError('RNG must return [0,1)');
+ return value;
+}
+
+// Stable location catalog shared by UI, encounter validation and settlement.
+const ZONES=Object.freeze([
+ Object.freeze({id:'street',name:'Разбитая улица',risk:'Низкая опасность',hint:'Знакомые руины. Обычная награда за победу.',enemies:Object.freeze(['sentinel','raider','bulwark']),art:'city',medChance:0}),
+ Object.freeze({id:'clinic',name:'Разрушенная клиника',risk:'Средняя опасность',hint:'В палатах остались припасы. 25% шанс найти аптечку после победы.',enemies:Object.freeze(['sentinel','bulwark','reaper']),art:'clinic',medChance:.25}),
+ Object.freeze({id:'tunnel',name:'Подземный переход',risk:'Высокая опасность',hint:'В темноте слышны странные звуки. Опасные враги, повышенные базовые награды за их победу.',enemies:Object.freeze(['raider','reaper']),art:'tunnel',medChance:0})
+]);
+function zoneById(id){return ZONES.find(z=>z.id===id)??null;}
+// Arena opponents have no level gate. Only the scenery is randomly chosen.
+function zonesForEnemy(enemy){return ZONES.filter(z=>z.enemies.includes(enemy));}
+function zoneAllows(_p,id,enemy){return !!zoneById(id)?.enemies.includes(enemy);}
+function randomArenaZone(enemy,rng=Math.random){const pool=zonesForEnemy(enemy);if(!pool.length)return null;return pool[Math.floor(checkedRoll(rng)*pool.length)];}
+// New tactical rules, independent of rendering and persistent economy.
+function weakDirection(state){const id=state.fighters.enemy.id;return id==='raider'?'down':id==='bulwark'?'up':id==='reaper'?DIRECTIONS[state.phase%3]:null;}
+function directionFactor(state,direction){const id=state.fighters.enemy.id;if(id==='raider')return {up:.8,center:1,down:1.3}[direction];if(id==='bulwark')return {up:1.4,center:.65,down:1}[direction];if(id==='reaper')return direction===weakDirection(state)?1.4:1;return 1;}
+function enemyById(id){return BESTIARY.find(e=>e.id===id)??null;}
+function emptyKills(){return Object.fromEntries(BESTIARY.map(e=>[e.id,0]));}
+// All opponents are available from the beginning. Levels are guidance, not gates.
+function enemyUnlocked(_profile,id){return enemyById(id)!==null;}
+
+// Translate a gesture to one direction, without calculating damage.
+function swipeDirection(dx,dy,minimum=24){
+ if(Math.max(Math.abs(dx),Math.abs(dy))<minimum)return null;
+ return Math.abs(dx)>=Math.abs(dy)?'center':dy<0?'up':'down';
+}
+
+return { VERSION, cloneState, hasOwn, DIRECTIONS, SIDES, other, command, EFFECTS, DEFAULT_EFFECT_RULES, effectRules, createEffects, canUse, useEffect, attackFactor, fighter, damage, MAX_LEVEL, WIN_XP, xpThreshold, levelForXP, baseStats, progressInfo, advanceCombo, startBattle, applyAction, chooseEnemyAction, hero, enemy, patterns, labHero, labEnemy, labRules, entry, BESTIARY, checkedRoll, ZONES, zoneById, zonesForEnemy, zoneAllows, randomArenaZone, weakDirection, directionFactor, enemyById, emptyKills, enemyUnlocked, swipeDirection };
+
+})();
+modules.economy=(()=>{
+const { baseStats } = modules.combat;
+// Temporary local prototype prices and names, not a production economy.
+const CATALOG=Object.freeze({
+ food:Object.freeze({name:'Сухой паёк',price:5,description:'До 15 HP, в бою и вне боя'}),
+ heal:Object.freeze({name:'Аптечка',price:15,description:'До 30 HP, в бою и в убежище'}),
+ power:Object.freeze({name:'Стимулятор',price:20,description:'Следующая попытка атаки ×2,5'}),
+ guard:Object.freeze({name:'Энергетический щит',price:18,description:'−65% урона на две попытки'})
+});
+
+
+// Provisional items: visual IDs are presentation only.
+const GEAR=Object.freeze({
+ basicBlade:Object.freeze({name:'Самодельный тесак',slot:'weapon',level:1,price:0,attack:0,armor:0,visual:'basic'}),
+ lightArmor:Object.freeze({name:'Потрёпанная куртка',slot:'armor',level:1,price:0,attack:0,armor:0,visual:'outlaw'}),
+ pulseBlade:Object.freeze({name:'Стальной мачете',slot:'weapon',level:2,price:40,attack:9,armor:0,visual:'pulse'}),
+ tacticalArmor:Object.freeze({name:'Усиленная куртка',slot:'armor',level:2,price:45,attack:0,armor:15,visual:'heavy'}),
+ arcBlade:Object.freeze({name:'Тяжёлый клинок',slot:'weapon',level:5,price:100,attack:24,armor:0,visual:'arc'}),
+ aegisArmor:Object.freeze({name:'Бронежилет охотника',slot:'armor',level:5,price:120,attack:0,armor:38,visual:'aegis'})
+});
+function equippedStats(p){
+ const base=baseStats(p.level),w=GEAR[p.equipment.weapon],a=GEAR[p.equipment.armor];
+ if((p.equipment.weapon!==null&&w?.slot!=='weapon')||(p.equipment.armor!==null&&a?.slot!=='armor'))throw Error('Invalid equipment');
+ return {...base,attack:base.attack+(w?.attack??0)+(a?.attack??0),armor:base.armor+(w?.armor??0)+(a?.armor??0)};
+}
+function gearVisuals(p){return {armor:GEAR[p.equipment.armor]?.visual??'unarmored',weapon:GEAR[p.equipment.weapon]?.visual??'none',sex:p.sex==='female'?'female':'male'};}
+
+// Only items already sold in 0.8 are listed. Reserved items remain reserved.
+const SHOP_CATEGORIES=Object.freeze({
+ gear:Object.freeze({kind:'gear',ids:Object.freeze(Object.keys(GEAR).filter(id=>GEAR[id].price>0))}),
+ food:Object.freeze({kind:'item',ids:Object.freeze(['food'])}),
+ medical:Object.freeze({kind:'item',ids:Object.freeze(['heal','power'])})
+});
+return { CATALOG, GEAR, SHOP_CATEGORIES, equippedStats, gearVisuals };
+
+})();
+modules.activity=(()=>{
+
+// Local prototype. Trusted wall-clock and RNG must come from the server in online play.
+const ENERGY_MAX=100,ENERGY_COST=5,ENERGY_INTERVAL=180000;
+const OVERDRIVE_MS=7200000,OVERDRIVE_COOLDOWN=86400000,OVERDRIVE_ATTACK_BONUS=20,OVERDRIVE_HP_BONUS=50;
+const TRAINING_LIMIT=600000,TRAINING_INTERVAL=760,TRAINING_CHANCE=.01;
+// DEVELOPMENT BUILD ONLY: set false for the player lottery and cooldown.
+const OVERDRIVE_DEV=true;
+function newActivity(now=0){return {energy:ENERGY_MAX,energyAt:now,clock:now,bonusUntil:0,lastGrant:null,trainingMs:0,lastStrike:null};}
+function validActivity(a){return !!a&&Number.isInteger(a.energy)&&a.energy>=0&&a.energy<=ENERGY_MAX&&['energyAt','clock','bonusUntil','trainingMs'].every(k=>Number.isSafeInteger(a[k])&&a[k]>=0)&&a.energyAt<=a.clock&&a.trainingMs<=TRAINING_LIMIT&&['lastGrant','lastStrike'].every(k=>a[k]===null||Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=a.clock)&&(a.lastGrant===null?a.bonusUntil===0:a.bonusUntil===a.lastGrant+OVERDRIVE_MS);}
+function activityTime(a,now){if(!Number.isSafeInteger(now)||now<0)throw new RangeError('Invalid clock');return Math.max(a.clock,now);}
+function refreshActivity(a,now){
+ const clock=activityTime(a,now),gain=Math.floor((clock-a.energyAt)/ENERGY_INTERVAL),energy=Math.min(ENERGY_MAX,a.energy+gain),energyAt=energy===ENERGY_MAX?clock:a.energyAt+gain*ENERGY_INTERVAL;
+ return {...a,clock,energy,energyAt};
+}
+function bonusActive(a,now){return activityTime(a,now)<a.bonusUntil;}
+function grantAvailable(a,now){return a.lastGrant===null||activityTime(a,now)>=a.lastGrant+OVERDRIVE_COOLDOWN;}
+function consumeEnergy(a,now){const next=refreshActivity(a,now),boost=bonusActive(next,now);if(next.energy<ENERGY_COST)return {ok:false,activity:next};return {ok:true,activity:{...next,energy:next.energy-ENERGY_COST},boost,cost:ENERGY_COST};}
+function trainingStrike(a,now,rng=Math.random){
+ const next=refreshActivity(a,now),clock=next.clock;
+ if(next.lastStrike!==null&&clock-next.lastStrike<TRAINING_INTERVAL)return {ok:false,activity:next,granted:false};
+ // Only accepted strikes count. Long idle gaps do not count as active training.
+ const credit=next.lastStrike===null||clock-next.lastStrike>2500?TRAINING_INTERVAL:Math.min(1000,clock-next.lastStrike);
+ next.lastStrike=clock;
+ if(!OVERDRIVE_DEV&&!grantAvailable(next,clock))return {ok:true,activity:next,granted:false};
+ next.trainingMs=Math.min(TRAINING_LIMIT,next.trainingMs+credit);
+ const roll=OVERDRIVE_DEV?0:rng();if(!Number.isFinite(roll)||roll<0||roll>=1)throw new RangeError('Invalid RNG');
+ const granted=OVERDRIVE_DEV||roll<TRAINING_CHANCE;
+ if(granted){next.lastGrant=clock;next.bonusUntil=clock+OVERDRIVE_MS;next.trainingMs=0;}
+ return {ok:true,activity:next,granted,roll};
+}
+function scaledHP(hp,max,boost){return boost?hp+OVERDRIVE_HP_BONUS:hp;}
+function baseHP(hp,max,boost){return boost?Math.max(0,hp-OVERDRIVE_HP_BONUS):hp;}
+
+return { OVERDRIVE_DEV, ENERGY_MAX, ENERGY_COST, ENERGY_INTERVAL, OVERDRIVE_MS, OVERDRIVE_COOLDOWN, OVERDRIVE_ATTACK_BONUS, OVERDRIVE_HP_BONUS, TRAINING_LIMIT, TRAINING_INTERVAL, TRAINING_CHANCE, newActivity, validActivity, activityTime, refreshActivity, bonusActive, grantAvailable, consumeEnergy, trainingStrike, scaledHP, baseHP };
+
+})();
+
+const C=modules.combat,E=modules.economy,A=modules.activity;
+const candidate={sentinel:{hp:100,attack:12,armor:5},raider:{hp:150,attack:35,armor:15},bulwark:{hp:280,attack:54,armor:45},reaper:{hp:320,attack:70,armor:35}};
+function rngFor(seed){let a=seed>>>0;return ()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296;};}
+function loadout(level,gear){return {weapon:gear==='basic'?'basicBlade':level>=5?'arcBlade':level>=2?'pulseBlade':'basicBlade',armor:gear==='basic'?'lightArmor':level>=5?'aegisArmor':level>=2?'tacticalArmor':'lightArmor'};}
+function simulate({level,foe,gear='best',style='weak',boost=false,medical=false,variant='base',n=1000,seed=87251}){
+ const f=C.enemyById(foe),stats=E.equippedStats({level,equipment:loadout(level,gear)}),hero={...stats,id:'outlaw',hp:A.scaledHP(stats.hp,stats.hp,boost),attack:stats.attack+(boost?A.OVERDRIVE_ATTACK_BONUS:0),items:{heal:medical?2:0,power:0,food:0,guard:0}},enemy={...f.stats,...(variant==='candidate'?candidate[foe]:{})};
+ let wins=0,rounds=0,hp=0,winHP=0,heals=0,draws=0;for(let i=0;i<n;i++){const r=rngFor((seed+Math.imul(i,2654435761))>>>0);let s=C.startBattle({id:'sim',hero,enemy,now:0,patterns:C.patterns,enemyPolicy:f.policy,rules:C.labRules});let k=0;while(!s.winner&&k<200){let cmd;if(s.actor==='enemy'){cmd=C.chooseEnemyAction(s,r);}else{const h=s.fighters.hero;let dir;if(style==='random')dir=C.DIRECTIONS[Math.floor(r()*3)];else if(style==='combo'){const p=C.patterns[1];dir=p.sequence[h.combo.length % p.sequence.length];}else dir=C.weakDirection(s)||'center';if(medical&&h.hp<=h.maxHp-30&&h.items.heal>0&&h.hp<=Math.max(30,Math.ceil(h.maxHp*.35))){cmd=C.command('sim',s.turn,'hero','heal');heals++;}else cmd=C.command('sim',s.turn,'hero','attack',dir);}const result=C.applyAction(s,cmd,k+1,r);if(!result.ok)throw Error(result.reason);s=result.state;k++;}if(!s.winner)draws++;if(s.winner==='hero'){wins++;winHP+=s.fighters.hero.hp/hero.hp;}rounds+=k;hp+=s.fighters.hero.hp/hero.hp;}
+ return {n,wins,draws,winPct:100*wins/n,turns:rounds/n,hpPct:100*hp/n,winHpPct:wins?100*winHP/wins:0,heals:heals/n,hero,enemy};
+}
+
+const results=[{"level":1,"foe":"sentinel","mode":"weak","a":100,"b":100,"ah":59.811499999998745,"bh":59.811499999998745,"at":10.734,"bt":10.734},{"level":1,"foe":"sentinel","mode":"random","a":99.95,"b":99.95,"ah":60.24262131065422,"bh":60.24262131065422,"at":10.6415,"bt":10.6415},{"level":1,"foe":"sentinel","mode":"combo","a":100,"b":100,"ah":65.80649999999928,"bh":65.80649999999928,"at":9.285,"bt":9.285},{"level":1,"foe":"sentinel","mode":"boost","a":100,"b":100,"ah":86.13266666666549,"bh":86.13266666666549,"at":6.055,"bt":6.055},{"level":1,"foe":"sentinel","mode":"basic","a":100,"b":100,"ah":59.811499999998745,"bh":59.811499999998745,"at":10.734,"bt":10.734},{"level":1,"foe":"sentinel","mode":"medical","a":100,"b":100,"ah":61.20399999999878,"bh":61.20399999999878,"at":10.852,"bt":10.852},{"level":3,"foe":"raider","mode":"weak","a":100,"b":89.65,"ah":85.35431034482845,"bh":30.72100313479689,"at":3.706,"bt":8.2015},{"level":3,"foe":"raider","mode":"random","a":100,"b":78.55,"ah":73.53275862068833,"bh":27.879233521368533,"at":5.89,"bt":8.7735},{"level":3,"foe":"raider","mode":"combo","a":100,"b":89.65,"ah":74.41982758620495,"bh":30.72100313479689,"at":5.709,"bt":8.2015},{"level":3,"foe":"raider","mode":"boost","a":100,"b":99.95,"ah":89.76566265060042,"bh":64.40449140232873,"at":3.706,"bt":6.0545},{"level":3,"foe":"raider","mode":"basic","a":100,"b":64.2,"ah":68.62068965517207,"bh":29.38285530132087,"at":6.055,"bt":7.72},{"level":3,"foe":"raider","mode":"medical","a":100,"b":90.35,"ah":85.35431034482845,"bh":36.64580272121854,"at":3.706,"bt":10.5915},{"level":5,"foe":"bulwark","mode":"weak","a":100,"b":91.7,"ah":85.2462121212094,"bh":51.09423019728443,"at":6.046,"bt":10.576},{"level":5,"foe":"bulwark","mode":"random","a":100,"b":70.75,"ah":78.92992424242131,"bh":48.20109219402564,"at":8.485,"bt":12.6025},{"level":5,"foe":"bulwark","mode":"combo","a":100,"b":82.8,"ah":79.06249999999712,"bh":50.098814229249726,"at":8.66,"bt":11.127},{"level":5,"foe":"bulwark","mode":"boost","a":100,"b":100,"ah":97.15659340659276,"bh":73.2596153846138,"at":3.715,"bt":8.42},{"level":5,"foe":"bulwark","mode":"basic","a":99.75,"b":53.8,"ah":73.1453634085213,"bh":26.432775712515397,"at":8.4175,"bt":13.996},{"level":5,"foe":"bulwark","mode":"medical","a":100,"b":99.65,"ah":85.2462121212094,"bh":57.97222095516033,"at":6.046,"bt":12.2675},{"level":8,"foe":"reaper","mode":"weak","a":100,"b":69.25,"ah":87.527884615384,"bh":31.60973803573024,"at":3.706,"bt":7.8225},{"level":8,"foe":"reaper","mode":"random","a":100,"b":34.2,"ah":87.44070512820451,"bh":30.22192232718541,"at":3.713,"bt":8.647},{"level":8,"foe":"reaper","mode":"combo","a":100,"b":59.75,"ah":87.527884615384,"bh":32.062546937023406,"at":3.706,"bt":8.0095},{"level":8,"foe":"reaper","mode":"boost","a":100,"b":99.6,"ah":90.55509708737634,"bh":57.556439349630566,"at":3.706,"bt":6.05},{"level":8,"foe":"reaper","mode":"basic","a":100,"b":5.95,"ah":83.859615384616,"bh":36.04826546003012,"at":3.706,"bt":6.9745},{"level":8,"foe":"reaper","mode":"medical","a":100,"b":74.8,"ah":87.527884615384,"bh":26.516436994377802,"at":3.706,"bt":10.843}]
+;
+const $=id=>document.getElementById(id);for(let i=1;i<=20;i++)$('level').add(new Option(i,i));$('level').value=8;for(const f of C.BESTIARY)$('foe').add(new Option(f.name,f.id));$('foe').value='reaper';
+const fmt=v=>v.toFixed(1).replace('.',',')+'%';
+$('stats').innerHTML=C.BESTIARY.map(f=>`<tr><td>${f.name}</td>${['hp','attack','armor'].map(k=>`<td>${f.stats[k]} → <span class="candidate">${candidate[f.id][k]}</span></td>`).join('')}</tr>`).join('');
+$('baseline').innerHTML=C.BESTIARY.map(f=>{const w=results.find(x=>x.foe===f.id&&x.mode==='weak'),r=results.find(x=>x.foe===f.id&&x.mode==='random');return `<tr><td>${f.name} · ${f.level}</td><td>${fmt(w.a)}</td><td>${fmt(w.b)}</td><td>${fmt(r.b)}</td></tr>`}).join('');
+function execute(){const p={level:+$('level').value,foe:$('foe').value,gear:$('gear').value,style:$('style').value,boost:$('boost').checked,medical:$('medical').checked,n:2000};const a=simulate(p),b=simulate({...p,variant:'candidate'});$('result').innerHTML=`<div class="metrics">${[['G7.5',a],['Пробный баланс',b]].map(([label,r])=>`<div class="metric"><small>${label} · победы</small><strong>${fmt(r.winPct)}</strong><div class="bar"><i style="width:${r.winPct}%"></i></div><p>HP у победителей: ${fmt(r.winHpPct)}<br>Ходов: ${r.turns.toFixed(1)}<br>Не завершено: ${r.draws}</p></div>`).join('')}</div><p>Герой: ${a.hero.hp} HP · ${a.hero.attack} атака · ${a.hero.armor} защита.</p>`;$('status').textContent='Проверено '+(a.n+b.n)+' симуляций.';$('run').disabled=false;}
+$('run').onclick=()=>{$('run').disabled=true;$('status').textContent='Расчёт…';setTimeout(execute,30)};execute();</script></body></html>
