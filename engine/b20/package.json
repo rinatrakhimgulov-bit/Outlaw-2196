@@ -1,0 +1,8 @@
+{
+  "name": "iskazhenie-b20-character-rig",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pixi.js": "8.23.0"
+  }
+}
