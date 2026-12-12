@@ -1,3 +1,19 @@
+# Game
+
+Единый репозиторий разработки RPG. Текущее рабочее название игры — **ИСКАЖЕНИЕ**. Название репозитория не зависит от сеттинга.
+
+## Актуальное состояние — 12 декабря 2026
+
+- [Рабочая сборка A07](game/index.html) — единственная база дальнейшей разработки.
+- [Состояние и контрольная сумма сборки](docs/CURRENT_BUILD.md).
+- [Каталог архивов и наработок](docs/ARCHIVE_INDEX.md).
+- [Сюжетный канон ИСКАЖЕНИЯ](docs/ISKAZHENIE_STORY_CANON.md).
+- Следующий этап: магазин, снаряжение, реальные характеристики и сравнение предметов; примерочная исключена.
+
+Ниже полностью сохранена историческая документация OUTLAW: 2196. Её ранние статусы и предложения не отменяют актуальное состояние проекта.
+
+---
+
 # OUTLAW: 2196
 
 > A futuristic 2D RPG for web and Telegram, featuring tactical turn-based combat, character progression, cybernetic technology, moral choices, and a world divided over the future of humanity.
